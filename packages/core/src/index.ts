@@ -13,6 +13,14 @@ export {
   memoryTool,
   taskTool,
   todoTool,
+  gitTool,
+  calcTool,
+  jsonTool,
+  datetimeTool,
+  hashTool,
+  envTool,
+  calculate,
+  maskEnvValue,
 } from "./tools/index.ts";
 export { browserNavigate, browserEvaluate } from "./tools/browser.ts";
 export { htmlToText } from "./tools/web.ts";

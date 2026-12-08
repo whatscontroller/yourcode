@@ -143,6 +143,16 @@ function permissionPatterns(tool: string, input: Record<string, unknown>): strin
       return [asString(input.action) ?? ""];
     case "task":
       return [asString(input.agent) ?? "explore"];
+    case "git":
+      return [asString(input.command) ?? ""];
+    case "json":
+      return [asString(input.path) ?? asString(input.json)?.slice(0, 80) ?? ""];
+    case "env":
+      return [asString(input.name) ?? asString(input.action) ?? ""];
+    case "calc":
+    case "datetime":
+    case "hash":
+      return [asString(input.action) ?? asString(input.expression) ?? ""];
     default:
       return [];
   }

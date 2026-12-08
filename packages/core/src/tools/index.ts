@@ -9,6 +9,7 @@ import { memoryTool } from "./memory.ts";
 import { todoTool } from "./todo.ts";
 import { taskTool } from "./task.ts";
 import { computerTool, connectorTool, type ToolRuntime } from "./integrations.ts";
+import { analyzeTools } from "./analyze.ts";
 
 export class ToolRegistry {
   private tools = new Map<string, ToolDefinition>();
@@ -29,6 +30,7 @@ export class ToolRegistry {
       memoryTool,
       todoTool,
       taskTool,
+      ...analyzeTools,
     ];
     if (runtime.connectors) base.push(connectorTool(runtime.connectors));
     if (runtime.computer) base.push(computerTool(runtime.computer));
@@ -87,5 +89,6 @@ export {
   todoTool,
   taskTool,
 };
+export { gitTool, calcTool, jsonTool, datetimeTool, hashTool, envTool, calculate, maskEnvValue } from "./analyze.ts";
 export { readTodos, type Todo } from "./todo.ts";
 export type { ToolRuntime, ConnectorRuntime, ComputerRuntime } from "./integrations.ts";

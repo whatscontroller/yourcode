@@ -9,6 +9,8 @@ import {
   ToolRegistry,
   browserTool,
   memoryTool,
+  calculate,
+  maskEnvValue,
   parseSearchResults,
   systemPrompt,
   taskTool,
@@ -166,3 +168,80 @@ test(
     }
   },
 );
+
+test("calc evaluates arithmetic safely without eval", () => {
+  assert.equal(calculate("2 + 3 * 4"), 14);
+  assert.equal(calculate("(2 + 3) * 4"), 20);
+  assert.equal(calculate("2^10"), 1024);
+  assert.equal(calculate("sqrt(16) + abs(-3)"), 7);
+  assert.equal(calculate("min(5, 2, 9)"), 2);
+  assert.ok(Math.abs(calculate("pi") - Math.PI) < 1e-9);
+  assert.equal(calculate("-8 / 2"), -4);
+  assert.throws(() => calculate("2 +"), /end of expression/i);
+  assert.throws(() => calculate("foo(2)"), /unknown identifier/i);
+  assert.throws(() => calculate("process.exit(1)"), /unknown identifier|unexpected/i);
+});
+
+test("analysis tools are registered as read-only and plan-safe", () => {
+  const registry = new ToolRegistry();
+  for (const name of ["git", "calc", "json", "datetime", "hash", "env"]) {
+    const tool = registry.get(name);
+    assert.ok(tool, `${name} is registered`);
+    assert.equal(tool!.readOnly, true, `${name} is read-only`);
+    assert.equal(tool!.planSafe, true, `${name} is plan-safe`);
+    assert.equal(tool!.kind, "read", `${name} is read kind`);
+  }
+});
+
+test("hash produces deterministic digests and base64 round-trips", async () => {
+  const ctx = context("/tmp");
+  const { hashTool } = await import("@yourcode/core");
+  const a = await hashTool.execute({ action: "sha256", text: "hello" }, ctx);
+  const b = await hashTool.execute({ action: "sha256", text: "hello" }, ctx);
+  assert.equal(a.output, b.output);
+  assert.equal(a.output.length, 64);
+  const enc = await hashTool.execute({ action: "base64encode", text: "yourcode" }, ctx);
+  const dec = await hashTool.execute({ action: "base64decode", text: enc.output }, ctx);
+  assert.equal(dec.output, "yourcode");
+  const uuids = await hashTool.execute({ action: "uuid", count: 2 }, ctx);
+  assert.equal(uuids.output.split("\n").length, 2);
+});
+
+test("env masks secret-like variable values", () => {
+  assert.notEqual(maskEnvValue("sk-abcdefgh12345678"), "sk-abcdefgh12345678");
+  assert.match(maskEnvValue("sk-abcdefgh12345678"), /chars/);
+  assert.equal(maskEnvValue("abc").length, 3);
+});
+
+test("json tool parses inline JSON and resolves dotted paths", async () => {
+  const ctx = context("/tmp");
+  const { jsonTool } = await import("@yourcode/core");
+  const doc = JSON.stringify({ name: "yourcode", packages: [{ name: "core", x: 1 }] });
+  const got = await jsonTool.execute({ json: doc, action: "get", query: "packages.0.name" }, ctx);
+  assert.equal(got.output, "core");
+  const keys = await jsonTool.execute({ json: doc, action: "keys" }, ctx);
+  assert.match(keys.output, /name/);
+  assert.match(keys.output, /packages/);
+  const type = await jsonTool.execute({ json: doc, action: "type", query: "packages" }, ctx);
+  assert.equal(type.output, "array");
+});
+
+test("git tool blocks write subcommands", async () => {
+  const ctx = context("/tmp");
+  const { gitTool } = await import("@yourcode/core");
+  await assert.rejects(
+    () => gitTool.execute({ command: "push origin main" }, ctx),
+    /not allowed/i,
+  );
+});
+
+test("datetime computes deterministic diffs", async () => {
+  const ctx = context("/tmp");
+  const { datetimeTool } = await import("@yourcode/core");
+  const diff = await datetimeTool.execute(
+    { action: "diff", date: "2024-01-01T00:00:00Z", other: "2024-01-02T00:00:00Z" },
+    ctx,
+  );
+  assert.match(diff.output, /86400000 ms/);
+  assert.match(diff.output, /1\.000 d/);
+});
