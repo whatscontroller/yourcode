@@ -154,6 +154,13 @@ yourcode session import backup.json          # assigns a fresh session id
 yourcode session import backup.json --keep-id
 ```
 
+Share a conversation as a self-contained, checksum-verified link:
+
+```bash
+yourcode session share ses_abc123     # prints a yourcode://share/... link + browser URL
+yourcode session import-link "yourcode://share/..."   # import someone else's session
+```
+
 ## Desktop app
 
 ![The computer panel: screen, input and browser actions for the local machine](docs/computer-panel.png)

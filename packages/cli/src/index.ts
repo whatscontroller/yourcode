@@ -104,6 +104,8 @@ function help(): void {
     ["yourcode sessions", "recent sessions for this project"],
     ["yourcode session export <id> [file]", "export a session as portable JSON"],
     ["yourcode session import <file>", "import a session from JSON"],
+    ["yourcode session share <id>", "create a shareable session link"],
+    ["yourcode session import-link <link>", "import a shared session link"],
     ["yourcode bots", "the bot roster"],
     ["yourcode mcp", "MCP server status"],
     ["yourcode plugins", "list installed plugins"],
@@ -371,7 +373,9 @@ async function listSessions(app: App, flags: Flags): Promise<void> {
 
 async function showSession(app: App, flags: Flags): Promise<void> {
   const id = flags.positionals[0];
-  if (id === "export" || id === "import") return void (await sessionTransfer(app, id, flags.positionals.slice(1)));
+  if (id === "export" || id === "import" || id === "share" || id === "import-link") {
+    return void (await sessionTransfer(app, id, flags.positionals.slice(1)));
+  }
   if (!id) throw new Error("usage: yourcode session <id> [prompt]");
   const session = await app.getSession(id);
   if (!session) throw new Error(`Session not found: ${id}`);
@@ -392,7 +396,29 @@ async function showSession(app: App, flags: Flags): Promise<void> {
   }
 }
 
-async function sessionTransfer(app: App, action: "export" | "import", args: string[]): Promise<void> {
+async function sessionTransfer(app: App, action: "export" | "import" | "share" | "import-link", args: string[]): Promise<void> {
+  if (action === "share") {
+    const id = args[0];
+    if (!id) throw new Error("usage: yourcode session share <session-id>");
+    const { createShareLink, shareURL, markShared } = await import("@yourcode/core");
+    const envelope = await app.exportSession(id);
+    const link = createShareLink(envelope);
+    const session = await app.getSession(id);
+    if (session) {
+      await app.updateSession(id, { share: markShared(session, shareURL(link)).share });
+    }
+    process.stdout.write(`\n  Share link:\n    ${link}\n\n  Browser URL:\n    ${shareURL(link)}\n\n`);
+    return;
+  }
+  if (action === "import-link") {
+    const link = args[0];
+    if (!link) throw new Error("usage: yourcode session import-link <link>");
+    const { parseShareLink } = await import("@yourcode/core");
+    const { envelope } = parseShareLink(link);
+    const session = await app.importSession(envelope);
+    process.stdout.write(`imported shared session ${session.id} (${session.messageCount} messages)\n`);
+    return;
+  }
   if (action === "export") {
     const id = args[0];
     if (!id) throw new Error("usage: yourcode session export <session-id> [output.json]");

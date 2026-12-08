@@ -176,3 +176,36 @@ test("normaliseExport validates format, version and shape", async () => {
   assert.equal(ok.version, 1);
   assert.ok(ok.exportedAt > 0);
 });
+
+test("share links round-trip with integrity verification", async () => {
+  const {
+    SHARE_PREFIX,
+    createShareLink,
+    parseShareLink,
+    shareURL,
+    markShared,
+  } = await import("@yourcode/core");
+  const envelope = {
+    format: "yourcode-session" as const,
+    version: 1,
+    exportedAt: Date.now(),
+    session: { id: "ses_share", title: "Shared" } as never,
+    messages: [],
+  };
+  const link = createShareLink(envelope);
+  assert.ok(link.startsWith(SHARE_PREFIX));
+  const decoded = parseShareLink(link);
+  assert.equal(decoded.valid, true);
+  assert.equal(decoded.envelope.session.title, "Shared");
+  assert.match(shareURL(link), /^https:\/\/yourcode\.dev\/s\//);
+
+  // Tampering with the payload must fail checksum verification.
+  const parts = link.slice(SHARE_PREFIX.length).split(".");
+  const tampered = `${SHARE_PREFIX}${parts[0]}.${parts[1]}X.${parts[2]}`;
+  assert.throws(() => parseShareLink(tampered), /checksum/i);
+  assert.throws(() => parseShareLink("not a link"), /not a yourcode/i);
+
+  const shared = markShared({ id: "ses_share" } as never, "https://x/s/1");
+  assert.equal(shared.share?.url, "https://x/s/1");
+  assert.ok(shared.share!.at > 0);
+});
