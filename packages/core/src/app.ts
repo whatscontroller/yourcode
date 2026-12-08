@@ -29,6 +29,7 @@ import { ConnectorManager } from "./connectors.ts";
 import { LocalComputer } from "./computer.ts";
 import { McpManager } from "./mcp.ts";
 import { PluginManager } from "./plugins.ts";
+import { loadSkills, type Skill } from "./skills.ts";
 import { computeStats, type UsageStats } from "./stats.ts";
 import { runPrompt, compact, deriveTitle, type AgentHost } from "./agent.ts";
 import { Bus } from "./util/bus.ts";
@@ -59,15 +60,17 @@ export class App implements AgentHost {
   readonly plugins: PluginManager;
   directory: string;
   agentsMd?: string;
+  skills: Skill[];
   private loaded: LoadedConfig;
   private controllers = new Map<string, AbortController>();
   private running = new Set<Promise<unknown>>();
 
-  private constructor(directory: string, loaded: LoadedConfig) {
+  private constructor(directory: string, loaded: LoadedConfig, skills: Skill[]) {
     this.directory = directory;
     this.loaded = loaded;
     this.config = loaded.config;
     this.agentsMd = loaded.agentsMd;
+    this.skills = skills;
     this.auth = new Auth();
     this.registry = new ProviderRegistry(this.config, this.auth);
     this.connectors = new ConnectorManager(this.auth, () => this.config.connectors);
@@ -86,7 +89,8 @@ export class App implements AgentHost {
   static async create(options: AppOptions = {}): Promise<App> {
     const directory = path.resolve(options.directory ?? process.cwd());
     const loaded = await loadConfig(directory, options.config ?? {});
-    const app = new App(directory, loaded);
+    const skills = await loadSkills(directory);
+    const app = new App(directory, loaded, skills);
     if (options.loadMcp !== false) await app.plugins.load();
     if (options.loadMcp !== false && Object.keys(app.config.mcp ?? {}).length) {
       await app.mcp.connectAll(app.config.mcp);
@@ -271,6 +275,7 @@ export class App implements AgentHost {
     this.loaded = loaded;
     this.config = loaded.config;
     this.agentsMd = loaded.agentsMd;
+    this.skills = await loadSkills(this.directory);
     this.registry.updateConfig(this.config);
     this.emit({ type: "log", level: "info", message: "Configuration reloaded" });
   }
@@ -304,6 +309,11 @@ export class App implements AgentHost {
 
   async toolsInfo(): Promise<ToolInfo[]> {
     return this.tools.info();
+  }
+
+  /** Skills visible to this project: bundled, global, then project-scoped. */
+  skillsList(): Skill[] {
+    return this.skills;
   }
 
   agentList(): AgentConfig[] {

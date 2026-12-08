@@ -39,7 +39,7 @@ function parse(argv: string[]): Flags {
     command: "",
     positionals: [],
   };
-  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "plugins", "stats", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config"]);
+  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "plugins", "skills", "stats", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config"]);
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === "-d" || arg === "--directory" || arg === "--cwd") flags.directory = path.resolve(argv[++index] ?? ".");
@@ -109,6 +109,7 @@ function help(): void {
     ["yourcode bots", "the bot roster"],
     ["yourcode mcp", "MCP server status"],
     ["yourcode plugins", "list installed plugins"],
+    ["yourcode skills", "list available skills"],
     ["yourcode init", "scaffold AGENTS.md and config"],
     ["yourcode config import <file>", "import opencode.json / OpenMausBot config"],
   ]);
@@ -171,6 +172,8 @@ async function main(): Promise<void> {
         return await listMcp(app);
       case "plugins":
         return await listPlugins(app);
+      case "skills":
+        return await listSkills(app, flags);
       case "stats":
         return await showStats(app, flags);
       case "auth":
@@ -512,8 +515,26 @@ async function listPlugins(app: App): Promise<void> {
   process.stdout.write("\n");
 }
 
-async function showStats(app: App, flags: Flags): Promise<void> {
-  const stats = await app.stats();
+async function listSkills(app: App, flags: Flags): Promise<void> {
+  const skills = app.skillsList();
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify(skills, null, 2)}\n`);
+    return;
+  }
+  const palette = makePalette();
+  process.stdout.write("\n");
+  if (!skills.length) {
+    process.stdout.write(`  ${dim("no skills installed")} ${dim("(add SKILL.md folders under ~/.yourcode/skills or .yourcode/skills)")}\n`);
+  }
+  for (const skill of skills) {
+    const scope = skill.scope === "bundled" ? paint("bundled", palette.accent2) : paint(skill.scope, palette.success);
+    process.stdout.write(`  ${paint(skill.name.padEnd(22), palette.accent, "\u001b[1m")} ${scope.padEnd(18)} ${dim(skill.description.slice(0, 70))}\n`);
+    process.stdout.write(`    ${dim(skill.path)}\n`);
+  }
+  process.stdout.write("\n");
+}
+
+async function showStats(app: App, flags: Flags): Promise<void> {  const stats = await app.stats();
   if (flags.json) {
     process.stdout.write(`${JSON.stringify(stats, null, 2)}\n`);
     return;

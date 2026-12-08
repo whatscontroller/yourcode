@@ -20,7 +20,16 @@ the things a new engineer (or an agent) cannot guess from the code.
 
 ## Architecture
 
-Describe the main packages, how they talk to each other, and where the entry points are.
+- `packages/protocol` — shared types (`ToolDefinition`, `AppConfig`, events). No runtime logic.
+- `packages/core` — engine: config loading, providers, tool registry, agent loop, prompt builder, skills loader, plugins, permissions, store.
+- `packages/server` — local HTTP/SSE server and desktop static host.
+- `packages/cli` — terminal UI, print mode, headless runner.
+- `apps/desktop` — Electron shell around the server.
+
+Skills live in `packages/core/skills/<id>/SKILL.md` and ship with the package
+(`files` in `packages/core/package.json` includes `skills`). The loader in
+`packages/core/src/skills.ts` resolves the bundled root relative to the compiled
+module, so it works from `dist/` and from `src/` alike.
 
 ## Conventions
 

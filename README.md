@@ -62,6 +62,7 @@ yourcode models        # every model, with context window and price
 yourcode providers     # which providers have credentials
 yourcode agents        # agents, modes and per-agent tool switches
 yourcode tools         # tool catalogue with JSON Schema
+yourcode skills        # available skills and where their SKILL.md lives
 yourcode sessions      # recent sessions for this project
 yourcode bots          # the bot roster
 yourcode mcp           # MCP server status
@@ -131,6 +132,38 @@ YourCode exposes **26 built-in tools** to agents (`yourcode tools` lists them). 
 | `code` | LSP-style code intelligence: go-to-definition, references and static diagnostics — no LSP server needed. |
 
 All six are plan-safe, so they work in `plan` mode and for read-only subagents.
+
+## Skills
+
+A skill is a folder containing a `SKILL.md` file with YAML frontmatter — a `name`, a one-line `description`, and the body holding the actual instructions. Skills add procedural knowledge to the agent: the tools above say *what* can be done, a skill says *when* and *how*.
+
+Only the name and description reach the prompt. The agent reads the body on demand, so a large library of skills costs nothing until a skill actually applies.
+
+```bash
+yourcode skills                   # list skills, their scope and their SKILL.md path
+yourcode skills --json            # machine-readable output
+```
+
+Skills are discovered from three scopes, later ones winning on an id collision:
+
+| Scope | Location |
+| --- | --- |
+| `bundled` | Ships with the package — currently `analysis-toolkit`. |
+| `global` | `~/.yourcode/skills/<name>/SKILL.md` — yours, available everywhere. |
+| `project` | `<project>/.yourcode/skills/<name>/SKILL.md` — scoped to one repository. |
+
+To write one, create the folder, add a `SKILL.md`, and restart the session:
+
+```markdown
+---
+name: release-checklist
+description: Steps to verify a release before tagging. Use when the user asks to prepare or cut a release.
+---
+
+# Release checklist
+
+1. Confirm the working tree is clean…
+```
 
 ## Themes
 

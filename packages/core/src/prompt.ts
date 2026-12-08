@@ -3,6 +3,7 @@ import path from "node:path";
 import type { AgentConfig, AppConfig } from "@yourcode/protocol";
 import { createLogger } from "./util/log.ts";
 import { run } from "./util/process.ts";
+import { renderSkillIndex, type Skill } from "./skills.ts";
 
 const log = createLogger("prompt");
 
@@ -82,6 +83,7 @@ export interface PromptInput {
   git?: { branch?: string; status?: string; recent?: string };
   extra?: string;
   isSubagent?: boolean;
+  skills?: Skill[];
 }
 
 export async function gitSummary(directory: string): Promise<PromptInput["git"]> {
@@ -144,6 +146,9 @@ You are running as a subagent. You cannot ask the user questions. Finish the tas
   }
 
   if (input.agent.prompt) sections.push(`# Agent instructions (${input.agent.name})\n\n${input.agent.prompt}`);
+
+  const skillIndex = renderSkillIndex(input.skills ?? []);
+  if (skillIndex) sections.push(skillIndex);
 
   if (input.agentsMd) {
     sections.push(`# Project instructions (AGENTS.md)\n\n${input.agentsMd.slice(0, 20_000)}`);

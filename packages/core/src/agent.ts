@@ -22,6 +22,7 @@ import { evaluate } from "./permission.ts";
 import type { Snapshots } from "./snapshots.ts";
 import type { ConnectorManager } from "./connectors.ts";
 import { systemPrompt, gitSummary } from "./prompt.ts";
+import type { Skill } from "./skills.ts";
 import { readTodos } from "./tools/todo.ts";
 import { recallMemories } from "./tools/memory.ts";
 import { formatPatch } from "./util/diff.ts";
@@ -41,6 +42,7 @@ export interface AgentHost {
   snapshots: Snapshots;
   connectors: ConnectorManager;
   agentsMd?: string;
+  skills?: Skill[];
   emit(event: Event): void;
 }
 
@@ -322,6 +324,7 @@ export async function runPrompt(host: AgentHost, sessionID: string, options: Run
       memories: memories.map((memory) => ({ text: memory.text, tags: memory.tags })),
       extra: options.instructions,
       isSubagent: options.isSubagent,
+      skills: host.skills,
     });
 
     const assistant: Message = {

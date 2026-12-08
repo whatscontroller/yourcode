@@ -208,6 +208,30 @@ test("hash produces deterministic digests and base64 round-trips", async () => {
   assert.equal(uuids.output.split("\n").length, 2);
 });
 
+test("hash can digest a file by path to prove it is unchanged", async () => {
+  const box = await sandbox();
+  try {
+    const { hashTool } = await import("@yourcode/core");
+    await fs.writeFile(path.join(box.project, "data.txt"), "release candidate");
+
+    const first = await hashTool.execute({ action: "sha256", path: "data.txt" }, context(box.project));
+    const literal = await hashTool.execute({ action: "sha256", text: "release candidate" }, context(box.project));
+    assert.equal(first.output, literal.output);
+    assert.equal(first.output.length, 64);
+
+    await fs.writeFile(path.join(box.project, "data.txt"), "release candidate!");
+    const second = await hashTool.execute({ action: "sha256", path: "data.txt" }, context(box.project));
+    assert.notEqual(first.output, second.output);
+
+    await assert.rejects(
+      () => hashTool.execute({ action: "sha256", path: "missing.txt" }, context(box.project)),
+      /not found/i,
+    );
+  } finally {
+    await box.cleanup();
+  }
+});
+
 test("env masks secret-like variable values", () => {
   assert.notEqual(maskEnvValue("sk-abcdefgh12345678"), "sk-abcdefgh12345678");
   assert.match(maskEnvValue("sk-abcdefgh12345678"), /chars/);

@@ -434,7 +434,7 @@ export const hashTool: ToolDefinition = {
   name: "hash",
   title: "Compute hash or UUID",
   description:
-    "Compute a deterministic hash (sha256, sha384, sha512, sha1, md5) of text, generate a random UUID, or base64 encode/decode. Read-only.",
+    "Compute a deterministic hash (sha256, sha384, sha512, sha1, md5) of a literal or a file, generate a random UUID, or base64 encode/decode. Read-only.",
   kind: "read",
   readOnly: true,
   planSafe: true,
@@ -443,18 +443,26 @@ export const hashTool: ToolDefinition = {
     properties: {
       action: { type: "string", enum: ["sha256", "sha384", "sha512", "sha1", "md5", "uuid", "base64encode", "base64decode"], description: "Operation" },
       text: { type: "string", description: "Input text for hash/base64 operations" },
+      path: { type: "string", description: "File path to hash (relative to the project); takes precedence over text" },
       count: { type: "number", description: "Number of UUIDs to generate (default 1)" },
     },
     required: ["action"],
   },
-  async execute(input) {
+  async execute(input, ctx) {
     const action = optionalString(input, "action") ?? "sha256";
     if (action === "uuid") {
       const count = Math.min(Math.max(Number(input.count ?? 1), 1), 100);
       const values = Array.from({ length: count }, () => crypto.randomUUID());
       return { title: `${count} UUID${count > 1 ? "s" : ""}`, output: values.join("\n"), metadata: { uuids: values } };
     }
-    const text = optionalString(input, "text") ?? "";
+    let text = optionalString(input, "text") ?? "";
+    const filePath = optionalString(input, "path");
+    if (filePath) {
+      const absolute = path.isAbsolute(filePath) ? filePath : path.resolve(ctx.directory, filePath);
+      const content = await readTextSafe(absolute);
+      if (content === undefined) throw new Error(`File not found: ${filePath}`);
+      text = content;
+    }
     let output: string;
     if (action === "base64encode") output = Buffer.from(text, "utf8").toString("base64");
     else if (action === "base64decode") output = Buffer.from(text, "base64").toString("utf8");
@@ -462,7 +470,7 @@ export const hashTool: ToolDefinition = {
       const alg = ["sha256", "sha384", "sha512", "sha1", "md5"].includes(action) ? action : "sha256";
       output = crypto.createHash(alg).update(text, "utf8").digest("hex");
     }
-    return { title: `${action} result`, output, metadata: { action } };
+    return { title: `${action} result`, output, metadata: { action, path: filePath } };
   },
 };
 
