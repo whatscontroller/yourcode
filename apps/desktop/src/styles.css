@@ -3128,3 +3128,66 @@ body:not(.is-electron) .panel-tabs {
 .theme-swatch[data-swatch="ember"] .theme-swatch-dot { background: linear-gradient(135deg, #fb923c 0 50%, #facc15 50% 100%); }
 .theme-swatch[data-swatch="cyberpunk"] .theme-swatch-dot { background: linear-gradient(135deg, #ff2e88 0 50%, #39ff14 50% 100%); }
 .theme-swatch[data-swatch="mono"] .theme-swatch-dot { background: linear-gradient(135deg, #e0e0e0 0 50%, #808080 50% 100%); }
+
+/* ------------------------------------------------------------------ */
+/* Keybindings                                                          */
+/* ------------------------------------------------------------------ */
+
+.muted-small {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 4px 0 14px;
+}
+
+.keybindings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.keybinding-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.keycap {
+  min-width: 110px;
+  padding: 6px 10px;
+  border: 1px solid var(--edge);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.keycap:hover {
+  border-color: var(--accent);
+  background: var(--raised-hover);
+}
+
+.keycap.capturing {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.button-ghost {
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.button-ghost:hover {
+  background: var(--hover);
+  color: var(--ink-2);
+}

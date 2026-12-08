@@ -1,6 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Bot, ModelInfo } from "@yourcode/protocol";
 import { useStore, DESKTOP_THEMES, type DesktopTheme } from "../lib/store";
+import {
+  COMMAND_LABELS,
+  DEFAULT_KEYBINDINGS,
+  formatChord,
+  loadKeybindings,
+  parseChord,
+  saveKeybindings,
+  type CommandId,
+} from "../lib/keybindings";
 import { api } from "../lib/api";
 import { Avatar } from "./Avatar";
 import { Check, Cpu, Grid, Monitor, Plus, Settings as SettingsIcon, Shield, Sparkle, Terminal, X } from "./Icons";
@@ -45,12 +54,14 @@ export function Modal({
   );
 }
 
-type SettingsTab = "general" | "providers" | "agents" | "mcp" | "about";
+type SettingsTab = "general" | "providers" | "agents" | "mcp" | "keys" | "about";
 
 export function SettingsModal({ onClose, initial = "general" }: { onClose(): void; initial?: SettingsTab }) {
   const store = useStore();
   const [tab, setTab] = useState<SettingsTab>(initial);
   const [keyDraft, setKeyDraft] = useState<Record<string, string>>({});
+  const [bindings, setBindings] = useState<Record<CommandId, string>>(() => loadKeybindings());
+  const [capturing, setCapturing] = useState<CommandId | undefined>();
   const [busy, setBusy] = useState<string | undefined>();
   const [message, setMessage] = useState<string | undefined>();
 
@@ -82,11 +93,40 @@ export function SettingsModal({ onClose, initial = "general" }: { onClose(): voi
     }
   };
 
+  useEffect(() => {
+    if (!capturing) return;
+    const handler = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === "Escape") {
+        setCapturing(undefined);
+        return;
+      }
+      const parts: string[] = [];
+      if (event.metaKey || event.ctrlKey) parts.push("Mod");
+      if (event.altKey) parts.push("Alt");
+      if (event.shiftKey) parts.push("Shift");
+      const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
+      parts.push(key);
+      const chord = parts.join("+");
+      if (!parseChord(chord)) return;
+      setBindings((current) => {
+        const next = { ...current, [capturing]: chord };
+        saveKeybindings(next);
+        return next;
+      });
+      setCapturing(undefined);
+    };
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, [capturing]);
+
   const tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
     { id: "general", label: "General", icon: <SettingsIcon size={14} /> },
     { id: "providers", label: "Providers", icon: <Sparkle size={14} /> },
     { id: "agents", label: "Agents", icon: <Cpu size={14} /> },
     { id: "mcp", label: "MCP", icon: <Grid size={14} /> },
+    { id: "keys", label: "Keys", icon: <Terminal size={14} /> },
     { id: "about", label: "About", icon: <Shield size={14} /> },
   ];
 
@@ -280,6 +320,52 @@ export function SettingsModal({ onClose, initial = "general" }: { onClose(): voi
               >
                 Refresh status
               </button>
+            </section>
+          )}
+
+          {tab === "keys" && (
+            <section>
+              <h3>Keyboard shortcuts</h3>
+              <p className="muted-small">
+                Click a shortcut, then press the keys you want. <code>Mod</code> is <code>Ctrl</code> on Windows/Linux and
+                <code> ⌘ </code> on macOS. Press <code>Esc</code> to cancel.
+              </p>
+              <div className="keybindings-list">
+                {(Object.keys(COMMAND_LABELS) as CommandId[]).map((id) => {
+                  const chord = bindings[id] ?? DEFAULT_KEYBINDINGS[id];
+                  const parsed = parseChord(chord);
+                  return (
+                    <div className="row" key={id}>
+                      <div>
+                        <div className="row-title">{COMMAND_LABELS[id]}</div>
+                        <div className="row-sub">{id}</div>
+                      </div>
+                      <div className="keybinding-actions">
+                        <button
+                          className={`keycap${capturing === id ? " capturing" : ""}`}
+                          onClick={() => setCapturing(id)}
+                          title="Click to record a new shortcut"
+                        >
+                          {capturing === id ? "Press keys…" : parsed ? formatChord(parsed) : chord}
+                        </button>
+                        <button
+                          className="button-ghost"
+                          title="Reset to default"
+                          onClick={() =>
+                            setBindings((current) => {
+                              const next = { ...current, [id]: DEFAULT_KEYBINDINGS[id] };
+                              saveKeybindings(next);
+                              return next;
+                            })
+                          }
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           )}
 

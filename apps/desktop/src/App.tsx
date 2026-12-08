@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useStore } from "./lib/store";
+import { commandForEvent, loadKeybindings } from "./lib/keybindings";
 import { Sidebar } from "./components/Sidebar";
 import { Chat } from "./components/Chat";
 import { Panel } from "./components/Panel";
@@ -13,23 +14,34 @@ export function App() {
   const [palette, setPalette] = useState(false);
 
   useEffect(() => {
+    const bindings = loadKeybindings();
     const handler = (event: KeyboardEvent) => {
-      const meta = event.metaKey || event.ctrlKey;
-      if (meta && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setPalette(true);
-      } else if (meta && event.key.toLowerCase() === "n") {
-        event.preventDefault();
-        setBotEditor(true);
-      } else if (meta && event.key.toLowerCase() === "t") {
-        event.preventDefault();
-        void store.newThread();
-      } else if (meta && event.key === ",") {
-        event.preventDefault();
-        setSettings("general");
-      } else if (meta && event.key.toLowerCase() === "b") {
-        event.preventDefault();
-        store.setPanel(store.panel ? null : "activity");
+      const command = commandForEvent(event, bindings);
+      if (!command) return;
+      event.preventDefault();
+      switch (command) {
+        case "palette":
+          setPalette(true);
+          break;
+        case "new-bot":
+          setBotEditor(true);
+          break;
+        case "new-thread":
+          void store.newThread();
+          break;
+        case "settings":
+          setSettings("general");
+          break;
+        case "toggle-panel":
+          store.setPanel(store.panel ? null : "activity");
+          break;
+        case "next-theme": {
+          const current = store.theme;
+          const next = current === "midnight" ? "daylight" : "midnight";
+          store.setTheme(next);
+          void store.saveConfig({ theme: next });
+          break;
+        }
       }
     };
     window.addEventListener("keydown", handler);
