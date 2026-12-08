@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Bot, ModelInfo } from "@yourcode/protocol";
-import { useStore } from "../lib/store";
+import { useStore, DESKTOP_THEMES, type DesktopTheme } from "../lib/store";
 import { api } from "../lib/api";
 import { Avatar } from "./Avatar";
 import { Check, Cpu, Grid, Monitor, Plus, Settings as SettingsIcon, Shield, Sparkle, Terminal, X } from "./Icons";
@@ -111,15 +111,22 @@ export function SettingsModal({ onClose, initial = "general" }: { onClose(): voi
                 <div className="row">
                   <div>
                     <div className="row-title">Theme</div>
-                    <div className="row-sub">Midnight is the default; Daylight follows paper.</div>
+                    <div className="row-sub">Pick a palette for the app.</div>
                   </div>
-                  <div className="segmented">
-                    <button className={store.theme === "midnight" ? "active" : ""} onClick={() => { store.setTheme("midnight"); void store.saveConfig({ theme: "midnight" }); }}>
-                      Midnight
-                    </button>
-                    <button className={store.theme === "daylight" ? "active" : ""} onClick={() => { store.setTheme("daylight"); void store.saveConfig({ theme: "daylight" }); }}>
-                      Daylight
-                    </button>
+                  <div className="theme-grid">
+                    {DESKTOP_THEMES.map((name) => (
+                      <button
+                        key={name}
+                        data-swatch={name}
+                        className={`theme-swatch${store.theme === name ? " active" : ""}`}
+                        title={name}
+                        aria-label={`Use ${name} theme`}
+                        onClick={() => { store.setTheme(name as DesktopTheme); void store.saveConfig({ theme: name }); }}
+                      >
+                        <span className="theme-swatch-dot" />
+                        <span>{name}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
               </section>
@@ -473,10 +480,12 @@ export function CommandPalette({ onClose, onSettings, onNewBot }: { onClose(): v
       { id: "revert", label: "Revert last turn", icon: <Terminal size={14} />, run: () => void store.revert() },
       {
         id: "theme",
-        label: store.theme === "midnight" ? "Switch to Daylight" : "Switch to Midnight",
+        label: `Next theme (${store.theme})`,
+        hint: `Cycle through ${DESKTOP_THEMES.length} palettes`,
         icon: <Sparkle size={14} />,
         run: () => {
-          const next = store.theme === "midnight" ? "daylight" : "midnight";
+          const current = DESKTOP_THEMES.indexOf(store.theme);
+          const next = DESKTOP_THEMES[(current + 1) % DESKTOP_THEMES.length]!;
           store.setTheme(next);
           void store.saveConfig({ theme: next });
         },

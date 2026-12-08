@@ -15,6 +15,15 @@ import { api, subscribe, type ConfigPayload } from "./api";
 
 export type PanelTab = "computer" | "apps" | "files" | "activity";
 
+export const DESKTOP_THEMES = [
+  "midnight", "daylight", "aurora", "dracula", "nord",
+  "gruvbox", "forest", "ocean", "ember", "cyberpunk", "mono",
+] as const;
+export type DesktopTheme = (typeof DESKTOP_THEMES)[number];
+export function isDesktopTheme(value: string | null): value is DesktopTheme {
+  return Boolean(value && (DESKTOP_THEMES as readonly string[]).includes(value));
+}
+
 interface Toast {
   id: number;
   kind: "info" | "error" | "success";
@@ -63,8 +72,8 @@ interface Store {
   setPanel(tab: PanelTab | null): void;
   toast(kind: Toast["kind"], text: string): void;
   dismissToast(id: number): void;
-  setTheme(theme: "midnight" | "daylight"): void;
-  theme: "midnight" | "daylight";
+  setTheme(theme: DesktopTheme): void;
+  theme: DesktopTheme;
 }
 
 const Context = createContext<Store | null>(null);
@@ -97,9 +106,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<PanelTab | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [theme, setThemeState] = useState<"midnight" | "daylight">(() => {
+  const [theme, setThemeState] = useState<DesktopTheme>(() => {
     const stored = localStorage.getItem("yourcode.theme");
-    return stored === "daylight" ? "daylight" : "midnight";
+    return isDesktopTheme(stored) ? stored : "midnight";
   });
   const activeBotRef = useRef<Bot | undefined>(undefined);
   const activeThreadRef = useRef<Thread | undefined>(undefined);
@@ -118,7 +127,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setToasts((current) => current.filter((entry) => entry.id !== id));
   }, []);
 
-  const setTheme = useCallback((next: "midnight" | "daylight") => {
+  const setTheme = useCallback((next: DesktopTheme) => {
     setThemeState(next);
     localStorage.setItem("yourcode.theme", next);
     document.documentElement.dataset.theme = next;

@@ -74,6 +74,10 @@ yourcode mcp           # MCP server status
 | `build` | primary | yes | Default. Reads, writes, runs commands, verifies with tests. |
 | `plan` | primary | no | Read-only architect. Edits are denied by the engine, not by the prompt. |
 | `review` | primary | no | Reviewer: correctness, races, missing tests, naming. |
+| `debug` | primary | yes | Root-cause debugger: reproduce, hypothesise, isolate, fix, add regression test. |
+| `docs` | primary | yes | Documentation writer that verifies every claim against the code. |
+| `test` | primary | yes | Test engineer: deterministic tests, coverage gaps, edge cases. |
+| `refactor` | primary | yes | Behaviour-preserving refactorer backed by tests. |
 | `general` | subagent | yes | Multi-step research and edits, spawned by `task`. |
 | `explore` | subagent | no | Fast read-only search; returns paths and line references. |
 
@@ -108,6 +112,43 @@ You audit dependency bumps. Report breaking changes and required code edits.
 Model ids are always `provider/model`, for example `anthropic/claude-sonnet-4-5`, `openai/gpt-5.1`, `google/gemini-2.5-pro`, `ollama/qwen2.5-coder:14b`, `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`.
 
 Credentials are stored in `~/.yourcode/auth.json` with `0600` permissions, or read from the environment. See [docs/providers.md](docs/providers.md) for base URLs, local models, and CLI engine details.
+
+## Tools
+
+YourCode exposes **22 built-in tools** to agents (`yourcode tools` lists them). Alongside file editing, search, shell, web and browser tools, there is a suite of fast, read-only analysis tools:
+
+| Tool | Purpose |
+| --- | --- |
+| `git` | Read-only git inspection (status, log, diff, blame…); write subcommands are blocked. |
+| `calc` | Safe arithmetic evaluator — no `eval`, supports functions and constants. |
+| `json` | Parse JSON from text or files; read dotted paths, keys, types and lengths. |
+| `datetime` | Parse, format, add/subtract and diff ISO dates. |
+| `hash` | SHA/MD5 digests, UUIDs and base64 encode/decode. |
+| `env` | Inspect environment variables with secret values masked automatically. |
+
+All six are plan-safe, so they work in `plan` mode and for read-only subagents.
+
+## Themes
+
+The CLI ships **11 color themes**: `midnight`, `daylight`, `aurora`, `dracula`, `nord`, `gruvbox`, `cyberpunk`, `mono`, `forest`, `ocean`, `ember`.
+
+```bash
+yourcode themes                    # list themes with swatches
+yourcode --theme dracula           # use one for this run
+YOURCODE_THEME=nord yourcode       # or via environment
+```
+
+The desktop app offers the same palettes in **Settings → Appearance**, and the command palette's "Next theme" action cycles through them.
+
+## Sessions: export and import
+
+Sessions are portable. Export the full message history as a versioned JSON envelope, then import it on another machine or project:
+
+```bash
+yourcode session export ses_abc123 backup.json
+yourcode session import backup.json          # assigns a fresh session id
+yourcode session import backup.json --keep-id
+```
 
 ## Desktop app
 
