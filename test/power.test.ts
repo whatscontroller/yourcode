@@ -11,6 +11,7 @@ import {
   memoryTool,
   calculate,
   maskEnvValue,
+  parseCsv,
   parseSearchResults,
   systemPrompt,
   taskTool,
@@ -244,4 +245,57 @@ test("datetime computes deterministic diffs", async () => {
   );
   assert.match(diff.output, /86400000 ms/);
   assert.match(diff.output, /1\.000 d/);
+});
+
+test("diff tool reports stats and a unified patch", async () => {
+  const ctx = context("/tmp");
+  const { diffTool } = await import("@yourcode/core");
+  const result = await diffTool.execute(
+    { leftText: "a\nb\nc\n", rightText: "a\nB\nc\n", label: "sample.txt" },
+    ctx,
+  );
+  assert.equal(result.metadata?.added, 1);
+  assert.equal(result.metadata?.removed, 1);
+  assert.match(result.output, /sample\.txt/);
+  assert.match(result.output, /-b/);
+  assert.match(result.output, /\+B/);
+  const same = await diffTool.execute({ leftText: "x", rightText: "x" }, ctx);
+  assert.equal(same.metadata?.identical, true);
+});
+
+test("parseCsv handles quoted fields, escapes and newlines", () => {
+  const parsed = parseCsv('name,note\nAda,"hello, world"\nBob,"line1\nline2"\n');
+  assert.deepEqual(parsed.headers, ["name", "note"]);
+  assert.equal(parsed.rows.length, 2);
+  assert.equal(parsed.rows[0]![1], "hello, world");
+  assert.match(parsed.rows[1]![1], /line1\nline2/);
+});
+
+test("csv tool counts, selects columns and filters rows", async () => {
+  const ctx = context("/tmp");
+  const { csvTool } = await import("@yourcode/core");
+  const csv = "name,role\nAda,admin\nBob,user\nCarol,admin\n";
+  const count = await csvTool.execute({ text: csv, action: "count" }, ctx);
+  assert.equal(count.output, "3");
+  const column = await csvTool.execute({ text: csv, action: "column", column: "name" }, ctx);
+  assert.match(column.output, /Ada\nBob\nCarol/);
+  const filtered = await csvTool.execute({ text: csv, action: "filter", column: "role", contains: "admin" }, ctx);
+  assert.equal(filtered.metadata?.matched, 2);
+  assert.match(filtered.output, /Ada/);
+  assert.doesNotMatch(filtered.output, /Bob/);
+});
+
+test("regex tool reports matches, groups and named captures", async () => {
+  const ctx = context("/tmp");
+  const { regexTool } = await import("@yourcode/core");
+  const result = await regexTool.execute(
+    { pattern: "(?<word>\\w+)@(?<host>\\w+)", text: "a@b and c@d", flags: "g" },
+    ctx,
+  );
+  assert.equal(result.metadata?.count, 2);
+  assert.match(result.output, /Matches: 2/);
+  assert.match(result.output, /named/);
+  const none = await regexTool.execute({ pattern: "z", text: "abc" }, ctx);
+  assert.equal(none.metadata?.count, 0);
+  await assert.rejects(() => regexTool.execute({ pattern: "[", text: "x" }, ctx), /invalid regular expression/i);
 });

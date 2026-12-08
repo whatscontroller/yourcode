@@ -22,6 +22,10 @@ export {
   envTool,
   calculate,
   maskEnvValue,
+  diffTool,
+  csvTool,
+  regexTool,
+  parseCsv,
 } from "./tools/index.ts";
 export { browserNavigate, browserEvaluate } from "./tools/browser.ts";
 export { htmlToText } from "./tools/web.ts";

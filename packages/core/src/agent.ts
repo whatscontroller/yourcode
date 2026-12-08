@@ -153,6 +153,12 @@ function permissionPatterns(tool: string, input: Record<string, unknown>): strin
     case "datetime":
     case "hash":
       return [asString(input.action) ?? asString(input.expression) ?? ""];
+    case "diff":
+      return [asString(input.leftFile) ?? asString(input.label) ?? ""];
+    case "csv":
+      return [asString(input.path) ?? asString(input.action) ?? ""];
+    case "regex":
+      return [asString(input.pattern) ?? ""];
     default:
       return [];
   }
