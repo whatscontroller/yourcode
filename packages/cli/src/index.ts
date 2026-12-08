@@ -3,7 +3,7 @@ import path from "node:path";
 import os from "node:os";
 import { spawn } from "node:child_process";
 import readline from "node:readline/promises";
-import { App, VERSION, formatNumber, which } from "@yourcode/core";
+import { App, VERSION, formatNumber, which, type AppConfig } from "@yourcode/core";
 import { createServer } from "@yourcode/server";
 import { palette as makePalette, THEMES, THEME_NAMES } from "./theme.ts";
 import { dim, paint, rule, wordmark, mark } from "./render.ts";
@@ -39,7 +39,7 @@ function parse(argv: string[]): Flags {
     command: "",
     positionals: [],
   };
-  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "auth", "init", "desktop", "help", "session", "version", "tools", "themes"]);
+  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config"]);
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === "-d" || arg === "--directory" || arg === "--cwd") flags.directory = path.resolve(argv[++index] ?? ".");
@@ -107,6 +107,7 @@ function help(): void {
     ["yourcode bots", "the bot roster"],
     ["yourcode mcp", "MCP server status"],
     ["yourcode init", "scaffold AGENTS.md and config"],
+    ["yourcode config import <file>", "import opencode.json / OpenMausBot config"],
   ]);
   section("options", [
     ["-m, --model <provider/model>", "model for this run"],
@@ -155,6 +156,8 @@ async function main(): Promise<void> {
         return await listTools(app);
       case "themes":
         return listThemes();
+      case "config":
+        return await configCommand(app, flags);
       case "sessions":
         return await listSessions(app, flags);
       case "session":
@@ -415,6 +418,29 @@ async function sessionTransfer(app: App, action: "export" | "import", args: stri
 
 function flagsKeepID(argv: string[]): boolean {
   return argv.includes("--keep-id");
+}
+
+async function configCommand(app: App, flags: Flags): Promise<void> {
+  const action = flags.positionals[0];
+  const file = flags.positionals[1];
+  if (action !== "import" || !file) throw new Error("usage: yourcode config import <opencode.json|openmausbot.json> [--dry-run]");
+  const { importConfigFile } = await import("@yourcode/core");
+  const { kind, result } = await importConfigFile(file);
+  const palette = makePalette();
+  process.stdout.write(`\n  ${paint(`Imported ${kind} config`, palette.accent)} from ${file}\n\n`);
+  for (const note of result.notes) process.stdout.write(`    • ${note}\n`);
+  if (flags.positionals.includes("--dry-run")) {
+    process.stdout.write(`\n  ${dim("dry run — no changes written")}\n\n`);
+    return;
+  }
+  const patch: Partial<AppConfig> = { ...result.config };
+  if (Object.keys(result.agents).length) {
+    const current = app.config.agents ?? {};
+    patch.agents = { ...current, ...result.agents };
+  }
+  if (Object.keys(result.mcp).length) patch.mcp = { ...app.config.mcp, ...result.mcp };
+  await app.updateConfig(patch);
+  process.stdout.write(`\n  ${paint("Config updated", palette.success)} — restart for model/provider changes to take effect.\n\n`);
 }
 
 async function listBots(app: App): Promise<void> {

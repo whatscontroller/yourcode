@@ -3,6 +3,7 @@ export { App, type AppOptions } from "./app.ts";
 export { runPrompt, compact, toModelMessages, deriveTitle, describeCall, type AgentHost } from "./agent.ts";
 export { Auth, maskKey, envKey } from "./auth.ts";
 export { loadConfig, saveConfig, saveProjectConfig, parseJsonc, parseFrontmatter, agentFromMarkdown, merge, resolveModelAlias, expandPath } from "./config/config.ts";
+export { importOpenCode, importOpenMausBot, importConfigFile, type ImportResult } from "./config/import.ts";
 export { DEFAULT_CONFIG, DEFAULT_AGENTS, DEFAULT_PERMISSIONS } from "./config/defaults.ts";
 export { ProviderRegistry } from "./providers/index.ts";
 export { STATIC_MODELS, FALLBACK_MODEL, findStaticModel, costFor } from "./providers/catalog.ts";

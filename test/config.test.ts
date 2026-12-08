@@ -169,3 +169,43 @@ test("model catalog includes a range of free OpenRouter models", () => {
   assert.ok(ids.some((id) => id.includes("qwen")), "Qwen free model present");
   assert.ok(findStaticModel("openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"), "Nemotron free model resolvable");
 });
+
+test("importOpenCode maps model, providers, agents and MCP servers", async () => {
+  const { importOpenCode } = await import("@yourcode/core");
+  const raw = JSON.stringify({
+    $schema: "https://opencode.ai/config.json",
+    model: "anthropic/claude-sonnet-4-5",
+    provider: { openrouter: { baseURL: "https://openrouter.ai/api/v1" } },
+    agent: {
+      reviewer: { description: "Reviews code", mode: "primary", tools: { write: false }, steps: 12 },
+    },
+    mcp: { files: { command: ["npx", "-y", "server-filesystem"] } },
+    unknownKey: 42,
+  });
+  const result = importOpenCode(raw);
+  assert.equal(result.config.model, "anthropic/claude-sonnet-4-5");
+  assert.equal(result.config.providers?.openrouter?.baseURL, "https://openrouter.ai/api/v1");
+  assert.equal(result.agents.reviewer?.name, "reviewer");
+  assert.equal(result.agents.reviewer?.tools?.write, false);
+  assert.equal(result.agents.reviewer?.maxSteps, 12);
+  assert.equal(result.mcp.files?.type, "local");
+  assert.deepEqual(result.mcp.files?.command, ["npx", "-y", "server-filesystem"]);
+  assert.ok(result.notes.some((note) => note.includes("unknownKey")));
+});
+
+test("importOpenCode handles JSONC and unqualified model names", async () => {
+  const { importOpenCode } = await import("@yourcode/core");
+  const result = importOpenCode(`{
+    // comment
+    "model": "gpt-5",
+  }`);
+  assert.equal(result.config.model, "openai/gpt-5");
+});
+
+test("importOpenMausBot reads default model and theme", async () => {
+  const { importOpenMausBot } = await import("@yourcode/core");
+  const result = importOpenMausBot(JSON.stringify({ defaultModel: "dracula", settings: { theme: "dracula" }, bots: [] }));
+  assert.equal(result.config.model, "openai/dracula");
+  assert.equal(result.config.theme, "dracula");
+  assert.ok(result.notes.some((note) => note.includes("no bots")));
+});
