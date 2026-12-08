@@ -22,6 +22,9 @@ openai/gpt-5.1
 google/gemini-2.5-pro
 ollama/qwen2.5-coder:14b
 openai-compatible/qwen3-coder
+openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+openrouter/google/gemma-4-31b-it:free
+openrouter/openrouter/free
 claude-cli/claude
 codex-cli/codex
 mock/yourcode-1
@@ -85,6 +88,20 @@ yourcode auth logout anthropic
 ollama pull qwen2.5-coder:14b
 yourcode -m ollama/qwen2.5-coder:14b
 ```
+
+## OpenRouter
+
+`openrouter` is a cloud provider at `https://openrouter.ai/api/v1` using the OpenAI wire format. Set `OPENROUTER_API_KEY` or run `yourcode auth login openrouter`; the key is stored in `~/.yourcode/auth.json` with mode `0600`.
+
+Models are discovered live from `/api/v1/models`, including the free tier. Good free choices for coding (all `$0` input and output at the time of writing):
+
+| Model id | Context | Notes |
+| --- | --- | --- |
+| `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` | 1M | Strongest free reasoning + tool-calling model; used as the default here. |
+| `openrouter/google/gemma-4-31b-it:free` | 262k | Solid general model with tool calling. |
+| `openrouter/openrouter/free` | 200k | Router that spreads requests across free models; useful as a fallback. |
+
+Free models have per-minute rate limits and may change; run `yourcode models` to refresh the live catalogue.
 
 ## OpenAI-compatible endpoints
 

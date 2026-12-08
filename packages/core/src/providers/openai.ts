@@ -229,6 +229,16 @@ export function createOpenAIProvider(overrides: Partial<ProviderInfo> = {}): Pro
 }
 
 export const openaiProvider = createOpenAIProvider();
+export const openrouterProvider = createOpenAIProvider({
+  id: "openrouter",
+  name: "OpenRouter",
+  kind: "cloud",
+  env: ["OPENROUTER_API_KEY"],
+  defaultBaseURL: "https://openrouter.ai/api/v1",
+  docs: "https://openrouter.ai/docs",
+  supportsBaseURL: true,
+});
+
 export const compatibleProvider = createOpenAIProvider({
   id: "openai-compatible",
   name: "OpenAI-compatible (LM Studio, vLLM, llama.cpp)",

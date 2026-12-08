@@ -240,12 +240,43 @@ function toModelInfo(provider: string, entry: StaticModel, local = false): Model
   };
 }
 
+const OPENROUTER_STARTER: StaticModel[] = [
+  {
+    model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    name: "Nemotron 3 Ultra (free)",
+    context: 1_000_000,
+    output: 32_000,
+    input: 0,
+    outputCost: 0,
+    reasoning: true,
+  },
+  {
+    model: "google/gemma-4-31b-it:free",
+    name: "Gemma 4 31B (free)",
+    context: 262_144,
+    output: 32_000,
+    input: 0,
+    outputCost: 0,
+    reasoning: true,
+  },
+  {
+    model: "openrouter/free",
+    name: "OpenRouter Free Router",
+    context: 200_000,
+    output: 32_000,
+    input: 0,
+    outputCost: 0,
+    reasoning: true,
+  },
+];
+
 export const STATIC_MODELS: Record<string, ModelInfo[]> = {
   anthropic: ANTHROPIC.map((entry) => toModelInfo("anthropic", entry)),
   openai: OPENAI.map((entry) => toModelInfo("openai", entry)),
   google: GOOGLE.map((entry) => toModelInfo("google", entry)),
   ollama: OLLAMA_STARTER.map((entry) => toModelInfo("ollama", entry, true)),
   "openai-compatible": OPENAI_COMPATIBLE_STARTER.map((entry) => toModelInfo("openai-compatible", entry, true)),
+  openrouter: OPENROUTER_STARTER.map((entry) => toModelInfo("openrouter", entry)),
   mock: [
     {
       id: "mock/yourcode-1",

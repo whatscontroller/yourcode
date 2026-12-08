@@ -4,7 +4,7 @@ import { createLogger } from "../util/log.ts";
 import { anthropicProvider } from "./anthropic.ts";
 import { googleProvider } from "./google.ts";
 import { ollamaProvider } from "./ollama.ts";
-import { compatibleProvider, openaiProvider } from "./openai.ts";
+import { compatibleProvider, openaiProvider, openrouterProvider } from "./openai.ts";
 import { claudeCliProvider, codexCliProvider } from "./cli.ts";
 import { mockProvider } from "./mock.ts";
 import { FALLBACK_MODEL, findStaticModel } from "./catalog.ts";
@@ -18,6 +18,7 @@ const PROVIDERS: Record<string, Provider> = {
   google: googleProvider,
   ollama: ollamaProvider,
   "openai-compatible": compatibleProvider,
+  openrouter: openrouterProvider,
   "claude-cli": claudeCliProvider,
   "codex-cli": codexCliProvider,
   mock: mockProvider,
@@ -30,6 +31,7 @@ const ALIASES: Record<string, string> = {
   local: "ollama",
   lmstudio: "openai-compatible",
   vllm: "openai-compatible",
+  or: "openrouter",
   llama: "ollama",
   mock: "mock",
 };

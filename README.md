@@ -99,12 +99,13 @@ You audit dependency bumps. Report breaking changes and required code edits.
 | OpenAI | `openai` | `OPENAI_API_KEY` | Responses/Chat Completions with tool streaming. |
 | Google | `google` | `GEMINI_API_KEY` | Gemini generateContent streaming. |
 | Ollama | `ollama` | none | Local models at `http://127.0.0.1:11434`, models enumerated at runtime. |
-| OpenAI-compatible | `openai-compatible` | optional | vLLM, LM Studio, OpenRouter, Groq, Together, llama.cpp server. |
+| OpenRouter | `openrouter` | `OPENROUTER_API_KEY` or `yourcode auth login openrouter` | One key for many models; free tier included, e.g. `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`. |
+| OpenAI-compatible | `openai-compatible` | optional | vLLM, LM Studio, Groq, Together, llama.cpp server. |
 | Claude Code CLI | `claude-cli` | existing `claude` login | Drives the local binary, no API key needed. |
 | Codex CLI | `codex-cli` | existing `codex` login | Drives the local binary. |
 | Mock | `mock` | none | Deterministic offline model for demos and tests. |
 
-Model ids are always `provider/model`, for example `anthropic/claude-sonnet-4-5`, `openai/gpt-5.1`, `google/gemini-2.5-pro`, `ollama/qwen2.5-coder:14b`.
+Model ids are always `provider/model`, for example `anthropic/claude-sonnet-4-5`, `openai/gpt-5.1`, `google/gemini-2.5-pro`, `ollama/qwen2.5-coder:14b`, `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`.
 
 Credentials are stored in `~/.yourcode/auth.json` with `0600` permissions, or read from the environment. See [docs/providers.md](docs/providers.md) for base URLs, local models, and CLI engine details.
 
