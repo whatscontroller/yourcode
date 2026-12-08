@@ -28,6 +28,7 @@ import { Snapshots } from "./snapshots.ts";
 import { ConnectorManager } from "./connectors.ts";
 import { LocalComputer } from "./computer.ts";
 import { McpManager } from "./mcp.ts";
+import { PluginManager } from "./plugins.ts";
 import { runPrompt, compact, deriveTitle, type AgentHost } from "./agent.ts";
 import { Bus } from "./util/bus.ts";
 import { globalPath } from "./util/paths.ts";
@@ -54,6 +55,7 @@ export class App implements AgentHost {
   readonly connectors: ConnectorManager;
   readonly computer: LocalComputer;
   readonly mcp: McpManager;
+  readonly plugins: PluginManager;
   directory: string;
   agentsMd?: string;
   private loaded: LoadedConfig;
@@ -70,6 +72,7 @@ export class App implements AgentHost {
     this.connectors = new ConnectorManager(this.auth, () => this.config.connectors);
     this.computer = new LocalComputer(directory);
     this.mcp = new McpManager();
+    this.plugins = new PluginManager(directory);
     this.tools = new ToolRegistry({ connectors: this.connectors, computer: this.computer });
     this.store = new SessionStore();
     this.snapshots = new Snapshots();
@@ -83,6 +86,7 @@ export class App implements AgentHost {
     const directory = path.resolve(options.directory ?? process.cwd());
     const loaded = await loadConfig(directory, options.config ?? {});
     const app = new App(directory, loaded);
+    if (options.loadMcp !== false) await app.plugins.load();
     if (options.loadMcp !== false && Object.keys(app.config.mcp ?? {}).length) {
       await app.mcp.connectAll(app.config.mcp);
       for (const tool of app.mcp.toolDefinitions()) app.tools.register(tool);

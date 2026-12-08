@@ -39,7 +39,7 @@ function parse(argv: string[]): Flags {
     command: "",
     positionals: [],
   };
-  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config"]);
+  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "plugins", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config"]);
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === "-d" || arg === "--directory" || arg === "--cwd") flags.directory = path.resolve(argv[++index] ?? ".");
@@ -106,6 +106,7 @@ function help(): void {
     ["yourcode session import <file>", "import a session from JSON"],
     ["yourcode bots", "the bot roster"],
     ["yourcode mcp", "MCP server status"],
+    ["yourcode plugins", "list installed plugins"],
     ["yourcode init", "scaffold AGENTS.md and config"],
     ["yourcode config import <file>", "import opencode.json / OpenMausBot config"],
   ]);
@@ -166,6 +167,8 @@ async function main(): Promise<void> {
         return await listBots(app);
       case "mcp":
         return await listMcp(app);
+      case "plugins":
+        return await listPlugins(app);
       case "auth":
         return await authCommand(app, flags);
       case "init": {
@@ -461,6 +464,22 @@ async function listMcp(app: App): Promise<void> {
   if (!servers.length) process.stdout.write("  no MCP servers configured (add them under \"mcp\" in yourcode.json)\n");
   for (const server of servers) {
     process.stdout.write(`  ${server.name.padEnd(20)} ${server.error ? `error: ${server.error}` : `${server.tools} tools`}\n`);
+  }
+  process.stdout.write("\n");
+}
+
+async function listPlugins(app: App): Promise<void> {
+  const plugins = app.plugins.info();
+  const palette = makePalette();
+  process.stdout.write("\n");
+  if (!plugins.length) {
+    process.stdout.write(`  ${dim("no plugins installed")} ${dim("(add plugin.json folders under ~/.yourcode/plugins or .yourcode/plugins)")}\n`);
+  }
+  for (const plugin of plugins) {
+    const hooks = plugin.hooks.length ? plugin.hooks.join(",") : dim("no hooks");
+    const status = plugin.errors.length ? paint(`${plugin.errors.length} error(s)`, palette.danger) : paint("ok", palette.success);
+    process.stdout.write(`  ${plugin.name.padEnd(22)} ${dim(`v${plugin.version}`).padEnd(12)} ${status}  ${hooks}\n`);
+    for (const error of plugin.errors) process.stdout.write(`    ${dim("•")} ${dim(error)}\n`);
   }
   process.stdout.write("\n");
 }

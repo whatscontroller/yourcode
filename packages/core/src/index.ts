@@ -41,6 +41,7 @@ export { Snapshots } from "./snapshots.ts";
 export { ConnectorManager } from "./connectors.ts";
 export { LocalComputer } from "./computer.ts";
 export { McpManager } from "./mcp.ts";
+export { PluginManager, normaliseManifest, type PluginManifest, type LoadedPlugin, type PluginHook, type PluginContext } from "./plugins.ts";
 export { systemPrompt, gitSummary, titlePrompt } from "./prompt.ts";
 export * from "./util/diff.ts";
 export * from "./util/strings.ts";
