@@ -209,3 +209,64 @@ test("importOpenMausBot reads default model and theme", async () => {
   assert.equal(result.config.theme, "dracula");
   assert.ok(result.notes.some((note) => note.includes("no bots")));
 });
+
+test("computeStats aggregates tokens and cost across sessions", async () => {
+  const { computeStats, totalTokens } = await import("@yourcode/core");
+  const sessions = [
+    {
+      id: "ses_1",
+      title: "First",
+      model: "openai/gpt-5",
+      messageCount: 4,
+      tokens: { input: 100, output: 50, cacheRead: 10, cacheWrite: 5 },
+      cost: 0.25,
+    },
+    {
+      id: "ses_2",
+      title: "Second",
+      model: "anthropic/claude-sonnet-4-5",
+      messageCount: 2,
+      tokens: { input: 200, output: 100 },
+      cost: 0.75,
+    },
+    {
+      id: "ses_3",
+      title: "Third",
+      model: "openai/gpt-5",
+      messageCount: 1,
+      tokens: { input: 10, output: 5 },
+      cost: 0.01,
+    },
+  ] as never[];
+  const stats = computeStats(sessions);
+  assert.equal(stats.total.sessions, 3);
+  assert.equal(stats.total.messages, 7);
+  assert.equal(stats.total.input, 310);
+  assert.equal(stats.total.output, 155);
+  assert.ok(Math.abs(stats.total.cost - 1.01) < 1e-9);
+  assert.equal(stats.total.cacheRead, 10);
+  assert.equal(totalTokens(stats.total), 310 + 155 + 10 + 5);
+
+  // Models are ranked by cost, so the most expensive model leads.
+  assert.equal(stats.byModel[0]!.model, "anthropic/claude-sonnet-4-5");
+  assert.equal(stats.byModel.length, 2);
+  assert.equal(stats.byModel.find((m) => m.model === "openai/gpt-5")!.sessions, 2);
+
+  // Providers are derived from the model prefix.
+  assert.equal(stats.byProvider.length, 2);
+  assert.equal(stats.byProvider.find((p) => p.provider === "openai")!.sessions, 2);
+
+  // Top sessions are capped at the requested size and sorted by cost.
+  assert.equal(stats.topSessions.length, 3);
+  assert.equal(stats.topSessions[0]!.id, "ses_2");
+  assert.equal(computeStats(sessions, 1).topSessions.length, 1);
+});
+
+test("computeStats handles an empty session list", async () => {
+  const { computeStats } = await import("@yourcode/core");
+  const stats = computeStats([]);
+  assert.equal(stats.total.sessions, 0);
+  assert.equal(stats.total.cost, 0);
+  assert.equal(stats.byModel.length, 0);
+  assert.equal(stats.topSessions.length, 0);
+});

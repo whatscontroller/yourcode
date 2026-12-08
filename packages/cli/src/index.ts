@@ -39,7 +39,7 @@ function parse(argv: string[]): Flags {
     command: "",
     positionals: [],
   };
-  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "plugins", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config"]);
+  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "plugins", "stats", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config"]);
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === "-d" || arg === "--directory" || arg === "--cwd") flags.directory = path.resolve(argv[++index] ?? ".");
@@ -171,6 +171,8 @@ async function main(): Promise<void> {
         return await listMcp(app);
       case "plugins":
         return await listPlugins(app);
+      case "stats":
+        return await showStats(app, flags);
       case "auth":
         return await authCommand(app, flags);
       case "init": {
@@ -506,6 +508,56 @@ async function listPlugins(app: App): Promise<void> {
     const status = plugin.errors.length ? paint(`${plugin.errors.length} error(s)`, palette.danger) : paint("ok", palette.success);
     process.stdout.write(`  ${plugin.name.padEnd(22)} ${dim(`v${plugin.version}`).padEnd(12)} ${status}  ${hooks}\n`);
     for (const error of plugin.errors) process.stdout.write(`    ${dim("•")} ${dim(error)}\n`);
+  }
+  process.stdout.write("\n");
+}
+
+async function showStats(app: App, flags: Flags): Promise<void> {
+  const stats = await app.stats();
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify(stats, null, 2)}\n`);
+    return;
+  }
+  const palette = makePalette();
+  const money = (value: number) => `$${value.toFixed(4)}`;
+  const tokens = (value: number) => formatNumber(value);
+  const total = stats.total;
+  const sum = total.input + total.output + total.cacheRead + total.cacheWrite;
+
+  process.stdout.write("\n");
+  if (!total.sessions) {
+    process.stdout.write(`  ${dim("no sessions recorded yet")}\n\n`);
+    return;
+  }
+  process.stdout.write(`  ${paint("Usage", palette.accent)}  ${dim(`${total.sessions} session(s), ${total.messages} message(s)`)}\n`);
+  process.stdout.write(`    ${dim("input")}      ${tokens(total.input)}\n`);
+  process.stdout.write(`    ${dim("output")}     ${tokens(total.output)}\n`);
+  if (total.cacheRead) process.stdout.write(`    ${dim("cache read")}  ${tokens(total.cacheRead)}\n`);
+  if (total.cacheWrite) process.stdout.write(`    ${dim("cache write")} ${tokens(total.cacheWrite)}\n`);
+  if (total.reasoning) process.stdout.write(`    ${dim("reasoning")}   ${tokens(total.reasoning)}\n`);
+  process.stdout.write(`    ${dim("tokens")}     ${tokens(sum)}\n`);
+  process.stdout.write(`    ${dim("cost")}       ${paint(money(total.cost), total.cost > 0 ? palette.warn : palette.success)}\n`);
+
+  if (stats.byModel.length) {
+    process.stdout.write(`\n  ${paint("By model", palette.accent)}\n`);
+    for (const row of stats.byModel) {
+      const used = row.input + row.output;
+      process.stdout.write(`    ${row.model.padEnd(38)} ${tokens(used).padStart(12)}  ${money(row.cost)}\n`);
+    }
+  }
+  if (stats.byProvider.length > 1) {
+    process.stdout.write(`\n  ${paint("By provider", palette.accent)}\n`);
+    for (const row of stats.byProvider) {
+      const used = row.input + row.output;
+      process.stdout.write(`    ${row.provider.padEnd(38)} ${tokens(used).padStart(12)}  ${money(row.cost)}\n`);
+    }
+  }
+  if (stats.topSessions.length) {
+    process.stdout.write(`\n  ${paint("Top sessions", palette.accent)}\n`);
+    for (const row of stats.topSessions.slice(0, 5)) {
+      const title = row.title || row.id;
+      process.stdout.write(`    ${title.slice(0, 36).padEnd(38)} ${tokens(row.input + row.output).padStart(12)}  ${money(row.cost)}\n`);
+    }
   }
   process.stdout.write("\n");
 }

@@ -29,6 +29,7 @@ import { ConnectorManager } from "./connectors.ts";
 import { LocalComputer } from "./computer.ts";
 import { McpManager } from "./mcp.ts";
 import { PluginManager } from "./plugins.ts";
+import { computeStats, type UsageStats } from "./stats.ts";
 import { runPrompt, compact, deriveTitle, type AgentHost } from "./agent.ts";
 import { Bus } from "./util/bus.ts";
 import { globalPath } from "./util/paths.ts";
@@ -144,6 +145,10 @@ export class App implements AgentHost {
     this.abort(id);
     await this.store.delete(this.directory, id);
     this.emit({ type: "session.deleted", sessionID: id });
+  }
+
+  async stats(): Promise<UsageStats> {
+    return computeStats(await this.listSessions());
   }
 
   async exportSession(id: string): Promise<SessionExport> {

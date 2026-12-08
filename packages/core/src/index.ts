@@ -43,6 +43,7 @@ export { LocalComputer } from "./computer.ts";
 export { McpManager } from "./mcp.ts";
 export { PluginManager, normaliseManifest, type PluginManifest, type LoadedPlugin, type PluginHook, type PluginContext } from "./plugins.ts";
 export { SHARE_PREFIX, createShareLink, parseShareLink, shareURL, markShared, base64urlEncode, base64urlDecode } from "./sharing.ts";
+export { computeStats, totalTokens, type UsageStats, type UsageAggregate, type ModelUsage } from "./stats.ts";
 export { systemPrompt, gitSummary, titlePrompt } from "./prompt.ts";
 export * from "./util/diff.ts";
 export * from "./util/strings.ts";
