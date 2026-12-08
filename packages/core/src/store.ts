@@ -190,6 +190,80 @@ export class SessionStore {
       // ignore
     }
   }
+
+  /* ---------------------------------------------------------------- */
+  /* Export / import                                                   */
+  /* ---------------------------------------------------------------- */
+
+  /** Serialise one session to a portable, versioned envelope. */
+  async export(directory: string, sessionID: string): Promise<SessionExport> {
+    const stored = await this.load(directory, sessionID);
+    if (!stored) throw new Error(`Session not found: ${sessionID}`);
+    // Flush any pending writes so the export reflects the latest state.
+    const pending = this.writes.get(sessionID);
+    if (pending) await pending.catch(() => undefined);
+    return {
+      format: "yourcode-session",
+      version: 1,
+      exportedAt: Date.now(),
+      session: stored.session,
+      messages: stored.messages,
+    };
+  }
+
+  /** Import a session envelope, assigning a fresh id to avoid collisions. */
+  async import(directory: string, payload: SessionExport, options: { keepID?: boolean } = {}): Promise<Session> {
+    const parsed = normaliseExport(payload);
+    const id = options.keepID ? parsed.session.id : newID("ses");
+    const now = Date.now();
+    const session: Session = {
+      ...parsed.session,
+      id,
+      projectID: slugifyProject(directory),
+      directory,
+      title: options.keepID ? parsed.session.title : `${parsed.session.title} (imported)`,
+      createdAt: options.keepID ? parsed.session.createdAt : now,
+      updatedAt: now,
+      status: "idle",
+    };
+    const messages = parsed.messages.map((message) => ({
+      ...message,
+      id: options.keepID ? message.id : newID("msg"),
+      sessionID: id,
+    }));
+    session.messageCount = messages.length;
+    this.cache.set(id, { session, messages });
+    await this.persist(id);
+    return session;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Session export envelope                                             */
+/* ------------------------------------------------------------------ */
+
+export interface SessionExport {
+  format: "yourcode-session";
+  version: number;
+  exportedAt: number;
+  session: Session;
+  messages: Message[];
+}
+
+export function normaliseExport(payload: unknown): SessionExport {
+  if (!payload || typeof payload !== "object") throw new Error("Invalid session export: expected an object");
+  const value = payload as Partial<SessionExport>;
+  if (value.format !== "yourcode-session") throw new Error("Invalid session export: unknown format");
+  if (value.version !== 1) throw new Error(`Unsupported session export version: ${String(value.version)}`);
+  if (!value.session || typeof value.session !== "object") throw new Error("Invalid session export: missing session");
+  if (!Array.isArray(value.messages)) throw new Error("Invalid session export: messages must be an array");
+  return {
+    format: "yourcode-session",
+    version: 1,
+    exportedAt: typeof value.exportedAt === "number" ? value.exportedAt : Date.now(),
+    session: value.session,
+    messages: value.messages,
+  };
 }
 
 /* ------------------------------------------------------------------ */

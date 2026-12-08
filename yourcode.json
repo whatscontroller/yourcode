@@ -1,0 +1,11 @@
+{
+  "$schema": "https://yourcode.dev/schema/config.json",
+  "model": "anthropic/claude-sonnet-4-5",
+  "agent": "build",
+  "permissions": {
+    "rules": [
+      { "permission": "bash", "pattern": "npm test*", "action": "allow" },
+      { "permission": "bash", "pattern": "npm run *", "action": "allow" }
+    ]
+  }
+}

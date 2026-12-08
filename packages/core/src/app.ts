@@ -22,7 +22,7 @@ import { loadConfig, saveConfig, merge, type LoadedConfig } from "./config/confi
 import { DEFAULT_CONFIG } from "./config/defaults.ts";
 import { ProviderRegistry, cliEngineStatus } from "./providers/index.ts";
 import { ToolRegistry, readTodos } from "./tools/index.ts";
-import { SessionStore, BotStore } from "./store.ts";
+import { SessionStore, BotStore, type SessionExport } from "./store.ts";
 import { PermissionManager } from "./permission.ts";
 import { Snapshots } from "./snapshots.ts";
 import { ConnectorManager } from "./connectors.ts";
@@ -140,6 +140,16 @@ export class App implements AgentHost {
     this.abort(id);
     await this.store.delete(this.directory, id);
     this.emit({ type: "session.deleted", sessionID: id });
+  }
+
+  async exportSession(id: string): Promise<SessionExport> {
+    return this.store.export(this.directory, id);
+  }
+
+  async importSession(payload: SessionExport, options: { keepID?: boolean } = {}): Promise<Session> {
+    const session = await this.store.import(this.directory, payload, options);
+    this.emit({ type: "session.created", session });
+    return session;
   }
 
   async updateSession(id: string, patch: Partial<Session>): Promise<Session | undefined> {

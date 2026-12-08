@@ -27,7 +27,7 @@ export { browserNavigate, browserEvaluate } from "./tools/browser.ts";
 export { htmlToText } from "./tools/web.ts";
 export { parseSearchResults, unwrapResultURL } from "./tools/websearch.ts";
 export { loadMemories, recallMemories, type Memory } from "./tools/memory.ts";
-export { SessionStore, BotStore } from "./store.ts";
+export { SessionStore, BotStore, normaliseExport, type SessionExport } from "./store.ts";
 export { PermissionManager, evaluate } from "./permission.ts";
 export { Snapshots } from "./snapshots.ts";
 export { ConnectorManager } from "./connectors.ts";

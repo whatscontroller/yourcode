@@ -139,3 +139,40 @@ test("deleting a thread deletes its backing session", async () => {
     await box.cleanup();
   }
 });
+
+test("session export/import round-trips messages with a fresh id", async () => {
+  const box = await sandbox();
+  try {
+    const store = box.app.store;
+    const session = await store.create({ directory: box.project, title: "Exportable" });
+    await store.update(session.id, { status: "idle" });
+    const exported = await store.export(box.project, session.id);
+    assert.equal(exported.format, "yourcode-session");
+    assert.equal(exported.version, 1);
+    assert.equal(exported.session.id, session.id);
+
+    const imported = await store.import(box.project, exported);
+    assert.notEqual(imported.id, session.id, "import assigns a fresh id by default");
+    assert.match(imported.title, /imported/);
+    assert.equal(imported.status, "idle");
+    const loaded = await store.load(box.project, imported.id);
+    assert.ok(loaded);
+    assert.equal(loaded!.messages.length, exported.messages.length);
+  } finally {
+    await box.cleanup();
+  }
+});
+
+test("normaliseExport validates format, version and shape", async () => {
+  const { normaliseExport } = await import("@yourcode/core");
+  assert.throws(() => normaliseExport(null), /expected an object/i);
+  assert.throws(() => normaliseExport({ format: "other", version: 1 }), /unknown format/i);
+  assert.throws(() => normaliseExport({ format: "yourcode-session", version: 2 }), /unsupported/i);
+  assert.throws(
+    () => normaliseExport({ format: "yourcode-session", version: 1, session: {} }),
+    /messages must be an array/i,
+  );
+  const ok = normaliseExport({ format: "yourcode-session", version: 1, session: { id: "ses_x" }, messages: [] });
+  assert.equal(ok.version, 1);
+  assert.ok(ok.exportedAt > 0);
+});

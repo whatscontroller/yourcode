@@ -102,6 +102,8 @@ function help(): void {
   ]);
   section("sessions and bots", [
     ["yourcode sessions", "recent sessions for this project"],
+    ["yourcode session export <id> [file]", "export a session as portable JSON"],
+    ["yourcode session import <file>", "import a session from JSON"],
     ["yourcode bots", "the bot roster"],
     ["yourcode mcp", "MCP server status"],
     ["yourcode init", "scaffold AGENTS.md and config"],
@@ -363,6 +365,7 @@ async function listSessions(app: App, flags: Flags): Promise<void> {
 
 async function showSession(app: App, flags: Flags): Promise<void> {
   const id = flags.positionals[0];
+  if (id === "export" || id === "import") return void (await sessionTransfer(app, id, flags.positionals.slice(1)));
   if (!id) throw new Error("usage: yourcode session <id> [prompt]");
   const session = await app.getSession(id);
   if (!session) throw new Error(`Session not found: ${id}`);
@@ -381,6 +384,37 @@ async function showSession(app: App, flags: Flags): Promise<void> {
     if (!text) continue;
     process.stdout.write(`  ${paint(message.role, message.role === "user" ? palette.accent : palette.muted)}: ${text}\n\n`);
   }
+}
+
+async function sessionTransfer(app: App, action: "export" | "import", args: string[]): Promise<void> {
+  if (action === "export") {
+    const id = args[0];
+    if (!id) throw new Error("usage: yourcode session export <session-id> [output.json]");
+    const envelope = await app.exportSession(id);
+    const json = JSON.stringify(envelope, null, 2) + "\n";
+    const output = args[1];
+    if (output) {
+      const { writeFile } = await import("node:fs/promises");
+      await writeFile(output, json, "utf8");
+      process.stdout.write(`exported ${id} -> ${output} (${envelope.messages.length} messages)\n`);
+    } else {
+      process.stdout.write(json);
+    }
+    return;
+  }
+  // import
+  const input = args[0];
+  if (!input) throw new Error("usage: yourcode session import <file.json> [--keep-id]");
+  const { readFile } = await import("node:fs/promises");
+  const { normaliseExport } = await import("@yourcode/core");
+  const raw = await readFile(input, "utf8");
+  const envelope = normaliseExport(JSON.parse(raw));
+  const session = await app.importSession(envelope, { keepID: flagsKeepID(process.argv.slice(2)) });
+  process.stdout.write(`imported session ${session.id} (${session.messageCount} messages)\n`);
+}
+
+function flagsKeepID(argv: string[]): boolean {
+  return argv.includes("--keep-id");
 }
 
 async function listBots(app: App): Promise<void> {
