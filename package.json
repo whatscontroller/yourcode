@@ -23,7 +23,8 @@
   },
   "scripts": {
     "build": "tsc -b packages/protocol packages/core packages/server packages/cli",
-    "clean": "tsc -b --clean packages/protocol packages/core packages/server packages/cli && rm -rf packages/*/dist apps/desktop/dist",
+    "prepare": "npm run build",
+    "clean": "tsc -b --clean packages/protocol packages/core packages/server packages/cli && node -e \"for (const p of ['protocol','core','server','cli']) require('node:fs').rmSync('packages/'+p+'/dist',{recursive:true,force:true}); require('node:fs').rmSync('apps/desktop/dist',{recursive:true,force:true})\"",
     "typecheck": "tsc -b packages/protocol packages/core packages/server packages/cli && tsc -p apps/desktop/tsconfig.json --noEmit",
     "pretest": "npm run build",
     "test": "node --experimental-transform-types --test test/*.test.ts",
