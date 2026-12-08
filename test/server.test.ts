@@ -73,7 +73,9 @@ test("sessions can be created, prompted and read back over HTTP", async () => {
     await waitFor(
       async () => {
         const read = await h.api(`/api/sessions/${sessionID}`);
-        return read.body.messages.length === 2;
+        // The assistant message is created before its text finishes streaming,
+        // so also require the session to be idle (set only after the stream ends).
+        return read.body.messages.length === 2 && read.body.session.status === "idle";
       },
       8000,
       "assistant reply",
@@ -173,9 +175,11 @@ test("the event stream broadcasts session and message events", async () => {
     const id = session.body.session.id as string;
     await h.api(`/api/sessions/${id}/prompt`, { method: "POST", body: JSON.stringify({ text: "hello there" }) });
 
-    await waitFor(() => events.some((event) => event.type === "message.completed"), 8000, "message.completed");
+    // session.idle is emitted last, after message.completed — waiting for it
+    // guarantees the full ordered event stream has been delivered.
+    await waitFor(() => events.some((event) => event.type === "session.idle"), 8000, "session.idle");
     assert.ok(events.some((event) => event.type === "session.created"));
-    assert.ok(events.some((event) => event.type === "session.idle"));
+    assert.ok(events.some((event) => event.type === "message.completed"));
     controller.abort();
     await pump.catch(() => undefined);
   } finally {
