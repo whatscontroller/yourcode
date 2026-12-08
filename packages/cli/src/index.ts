@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import readline from "node:readline/promises";
 import { App, VERSION, formatNumber, which } from "@yourcode/core";
 import { createServer } from "@yourcode/server";
-import { palette as makePalette } from "./theme.ts";
+import { palette as makePalette, THEMES, THEME_NAMES } from "./theme.ts";
 import { dim, paint, rule, wordmark, mark } from "./render.ts";
 import { Tui } from "./tui.ts";
 import { printPrompt, printSummary } from "./print.ts";
@@ -39,7 +39,7 @@ function parse(argv: string[]): Flags {
     command: "",
     positionals: [],
   };
-  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "auth", "init", "desktop", "help", "session", "version", "tools"]);
+  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "auth", "init", "desktop", "help", "session", "version", "tools", "themes"]);
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === "-d" || arg === "--directory" || arg === "--cwd") flags.directory = path.resolve(argv[++index] ?? ".");
@@ -93,6 +93,7 @@ function help(): void {
     ["yourcode providers", "provider + key status"],
     ["yourcode agents", "list agents and modes"],
     ["yourcode tools", "list agent tools"],
+    ["yourcode themes", "list CLI color themes"],
   ]);
   section("account", [
     ["yourcode auth login [provider]", "store an API key in ~/.yourcode/auth.json"],
@@ -150,6 +151,8 @@ async function main(): Promise<void> {
         return await listAgents(app);
       case "tools":
         return await listTools(app);
+      case "themes":
+        return listThemes();
       case "sessions":
         return await listSessions(app, flags);
       case "session":
@@ -321,6 +324,26 @@ async function listTools(app: App): Promise<void> {
     process.stdout.write(`  ${tool.name.padEnd(12)} ${flag}  ${dim(tool.description.slice(0, 90))}\n`);
   }
   process.stdout.write("\n");
+}
+
+function listThemes(): void {
+  process.stdout.write("\n  Available CLI themes (use --theme <name> or YOURCODE_THEME):\n\n");
+  for (const name of THEME_NAMES) {
+    const p = THEMES[name]!;
+    const swatch = paint("████", p.accent, `\u001b[48;2;${hexRgb(p.bg).join(";")}m`);
+    process.stdout.write(`  ${name.padEnd(11)} ${swatch}  ${paint("accent", p.accent)} ${paint("accent2", p.accent2)}\n`);
+  }
+  process.stdout.write(`\n  ${dim("system")}       follows your terminal default\n\n`);
+}
+
+function hexRgb(hex: string): [number, number, number] {
+  const value = hex.replace("#", "");
+  const full = value.length === 3 ? value.split("").map((c) => c + c).join("") : value;
+  return [
+    Number.parseInt(full.slice(0, 2), 16),
+    Number.parseInt(full.slice(2, 4), 16),
+    Number.parseInt(full.slice(4, 6), 16),
+  ];
 }
 
 async function listSessions(app: App, flags: Flags): Promise<void> {

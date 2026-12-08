@@ -29,6 +29,22 @@ export function newID(prefix: string): ID {
 /* Models + providers                                                  */
 /* ------------------------------------------------------------------ */
 
+/** Built-in theme names; custom names are accepted for forward compatibility. */
+export type ThemeName =
+  | "midnight"
+  | "daylight"
+  | "system"
+  | "aurora"
+  | "dracula"
+  | "nord"
+  | "gruvbox"
+  | "cyberpunk"
+  | "mono"
+  | "forest"
+  | "ocean"
+  | "ember"
+  | (string & {});
+
 export interface ModelCost {
   /** USD per 1M input tokens */
   input: number;
@@ -391,7 +407,7 @@ export interface AppConfig {
   $schema?: string;
   model: string;
   smallModel?: string;
-  theme: "midnight" | "daylight" | "system";
+  theme: ThemeName;
   agent: string;
   autoupdate: boolean;
   providers: Record<string, ProviderConfig>;
@@ -400,7 +416,7 @@ export interface AppConfig {
   mcp: Record<string, McpServerConfig>;
   server: { port: number; hostname: string; token?: string };
   desktop: {
-    theme: "midnight" | "daylight" | "system";
+    theme: ThemeName;
     reduceMotion: boolean;
     fontSize: number;
     defaultBot?: string;
