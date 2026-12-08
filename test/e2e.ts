@@ -100,6 +100,11 @@ async function main(): Promise<void> {
     assert.match(agents.stdout, /plan/);
     ok("CLI lists agents and modes");
 
+    const skills = await cli(["skills"], env, project);
+    assert.equal(skills.code, 0);
+    assert.match(skills.stdout, /analysis-toolkit/);
+    ok("CLI lists available skills");
+
     const init = await cli(["init"], env, project);
     assert.equal(init.code, 0);
     assert.match(await fs.readFile(path.join(project, "AGENTS.md"), "utf8"), /Project notes/);
