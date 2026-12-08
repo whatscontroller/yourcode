@@ -5,6 +5,7 @@ export { Auth, maskKey, envKey } from "./auth.ts";
 export { loadConfig, saveConfig, saveProjectConfig, parseJsonc, parseFrontmatter, agentFromMarkdown, merge, resolveModelAlias, expandPath } from "./config/config.ts";
 export { DEFAULT_CONFIG, DEFAULT_AGENTS, DEFAULT_PERMISSIONS } from "./config/defaults.ts";
 export { ProviderRegistry } from "./providers/index.ts";
+export { STATIC_MODELS, FALLBACK_MODEL, findStaticModel, costFor } from "./providers/catalog.ts";
 export { ToolRegistry, readTodos } from "./tools/index.ts";
 export {
   webfetchTool,

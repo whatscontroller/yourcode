@@ -4,6 +4,9 @@ import path from "node:path";
 import test from "node:test";
 import {
   DEFAULT_CONFIG,
+  DEFAULT_AGENTS,
+  STATIC_MODELS,
+  findStaticModel,
   agentFromMarkdown,
   loadConfig,
   merge,
@@ -138,4 +141,31 @@ test("resolveModelAlias expands bare model names against the configured provider
   assert.equal(resolveModelAlias("openai/gpt-5", config), "openai/gpt-5");
   assert.equal(resolveModelAlias("claude-sonnet-4-5", config), "anthropic/claude-sonnet-4-5");
   assert.equal(resolveModelAlias("gpt-5", config), "anthropic/gpt-5");
+});
+
+test("specialized agents are present with tailored prompts and safe tool sets", () => {
+  for (const name of ["debug", "docs", "test", "refactor"]) {
+    const agent = DEFAULT_AGENTS[name];
+    assert.ok(agent, `${name} agent exists`);
+    assert.equal(agent!.mode, "primary");
+    assert.ok(agent!.prompt && agent!.prompt.length > 80, `${name} has instructions`);
+    assert.equal(agent!.tools?.computer, false, `${name} disables computer control`);
+  }
+  assert.match(DEFAULT_AGENTS.debug!.prompt!, /root cause/i);
+  assert.match(DEFAULT_AGENTS.test!.prompt!, /regression/i);
+  assert.match(DEFAULT_AGENTS.docs!.prompt!, /verify/i);
+  assert.match(DEFAULT_AGENTS.refactor!.prompt!, /behaviour/i);
+});
+
+test("model catalog includes a range of free OpenRouter models", () => {
+  const free = STATIC_MODELS.openrouter!.filter((m) => m.id.endsWith(":free") || m.id === "openrouter/free");
+  assert.ok(free.length >= 6, "at least six free OpenRouter models");
+  for (const model of free) {
+    assert.equal(model.cost.input, 0);
+    assert.equal(model.cost.output, 0);
+  }
+  const ids = free.map((m) => m.id);
+  assert.ok(ids.some((id) => id.includes("deepseek")), "DeepSeek free model present");
+  assert.ok(ids.some((id) => id.includes("qwen")), "Qwen free model present");
+  assert.ok(findStaticModel("openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"), "Nemotron free model resolvable");
 });

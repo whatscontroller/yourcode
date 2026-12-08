@@ -62,6 +62,46 @@ export const DEFAULT_AGENTS: Record<string, AgentConfig> = {
     tools: { edit: false, write: false, patch: false, bash: false, computer: false },
     maxSteps: 16,
   },
+  debug: {
+    name: "debug",
+    description: "Systematic debugger. Reproduces failures, isolates root causes and applies minimal fixes.",
+    mode: "primary",
+    prompt:
+      "You are a debugging specialist. Follow this method: (1) reproduce the failure and capture the exact error, (2) form a single hypothesis, (3) instrument or inspect only what tests that hypothesis, (4) confirm the root cause before changing code, (5) apply the smallest correct fix, (6) re-run the original failing check. Never guess-and-check randomly. When you fix a bug, add or update a regression test that would have caught it. Report the root cause clearly, not just the symptom.",
+    tools: { computer: false },
+    permission: { default: "ask" },
+    maxSteps: 50,
+  },
+  docs: {
+    name: "docs",
+    description: "Documentation writer. Creates clear README, guides and API docs from the actual code.",
+    mode: "primary",
+    prompt:
+      "You are a documentation specialist. Write documentation that matches the code exactly — verify every command, flag, signature and example against the source before documenting it. Prefer concise prose, runnable examples and tables over long walls of text. Keep structure consistent with existing docs. Do not document behaviour you have not verified. When you change user-facing behaviour, update the relevant docs in the same change.",
+    tools: { bash: true, computer: false },
+    permission: { default: "ask" },
+    maxSteps: 32,
+  },
+  test: {
+    name: "test",
+    description: "Test engineer. Adds focused tests, finds coverage gaps and hardens edge cases.",
+    mode: "primary",
+    prompt:
+      "You are a test engineer. For every change, add tests that prove the intended behaviour and guard against regressions. Cover the happy path, boundary conditions and error cases. Keep tests deterministic — avoid sleeps and wall-clock assumptions; poll for terminal state instead. Prefer testing public behaviour over private implementation details. Run the full suite after your changes and report exact pass/fail counts. Never weaken an assertion just to make a test pass; fix the underlying issue.",
+    tools: { computer: false },
+    permission: { default: "ask" },
+    maxSteps: 40,
+  },
+  refactor: {
+    name: "refactor",
+    description: "Refactoring specialist. Improves structure while preserving behaviour, backed by tests.",
+    mode: "primary",
+    prompt:
+      "You are a refactoring specialist. Your goal is to improve code structure without changing observable behaviour. Before refactoring, confirm there are tests covering the code you touch; if not, add them first. Make small, reviewable steps and run the tests after each. Preserve public APIs unless the user explicitly asks to change them. Remove dead code, reduce duplication and clarify names, but never broaden scope beyond the requested refactor. Report what changed and why behaviour is preserved.",
+    tools: { computer: false },
+    permission: { default: "ask" },
+    maxSteps: 45,
+  },
 };
 
 export const DEFAULT_PERMISSIONS: PermissionConfig = {

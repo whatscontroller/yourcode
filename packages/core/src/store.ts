@@ -177,6 +177,12 @@ export class SessionStore {
   }
 
   async delete(directory: string, sessionID: string): Promise<void> {
+    // A streaming prompt queues asynchronous persist() writes. Let any in-flight
+    // write land before removing the file, otherwise it can be re-created after
+    // the delete and the session appears to survive deletion.
+    const pending = this.writes.get(sessionID);
+    if (pending) await pending.catch(() => undefined);
+    this.writes.delete(sessionID);
     this.cache.delete(sessionID);
     try {
       await fs.rm(this.file(directory, sessionID), { force: true });
