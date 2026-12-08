@@ -1,0 +1,19 @@
+{
+  "name": "@yourcode/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "yourcode": "./bin/yourcode.js"
+  },
+  "main": "./dist/index.js",
+  "files": ["dist", "bin"],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@yourcode/core": "0.1.0",
+    "@yourcode/protocol": "0.1.0",
+    "@yourcode/server": "0.1.0"
+  }
+}

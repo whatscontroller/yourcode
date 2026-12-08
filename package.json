@@ -1,0 +1,45 @@
+{
+  "name": "yourcode",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "YourCode — the open-source, model-agnostic AI coding agent. Terminal-first, with a desktop bot workspace.",
+  "license": "MIT",
+  "author": "YourCode contributors",
+  "homepage": "https://github.com/yourcode-dev/yourcode",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourcode-dev/yourcode.git"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "bin": {
+    "yourcode": "packages/cli/bin/yourcode.js"
+  },
+  "scripts": {
+    "build": "tsc -b packages/protocol packages/core packages/server packages/cli",
+    "clean": "tsc -b --clean packages/protocol packages/core packages/server packages/cli && rm -rf packages/*/dist apps/desktop/dist",
+    "typecheck": "tsc -b packages/protocol packages/core packages/server packages/cli && tsc -p apps/desktop/tsconfig.json --noEmit",
+    "pretest": "npm run build",
+    "test": "node --experimental-transform-types --test test/*.test.ts",
+    "test:e2e": "node --experimental-transform-types test/e2e.ts",
+    "verify": "npm run typecheck && npm test && npm run test:e2e",
+    "dev": "node --experimental-transform-types packages/cli/src/index.ts",
+    "dev:server": "node --experimental-transform-types packages/server/src/bin.ts",
+    "dev:desktop": "npm --workspace @yourcode/desktop run dev",
+    "build:desktop": "npm --workspace @yourcode/desktop run build",
+    "package:desktop": "npm --workspace @yourcode/desktop run package"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}

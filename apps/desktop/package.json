@@ -1,0 +1,34 @@
+{
+  "name": "@yourcode/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "YourCode desktop — a roster of coding agents on your machine",
+  "author": {
+    "name": "YourCode contributors",
+    "email": "hello@yourcode.dev"
+  },
+  "homepage": "https://github.com/yourcode-dev/yourcode",
+  "type": "module",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.electron.json",
+    "dev": "vite",
+    "dev:electron": "node scripts/dev.mjs",
+    "start": "electron .",
+    "package": "node ../../scripts/bundle-server.mjs && npm run build && electron-builder --config electron-builder.yml"
+  },
+  "dependencies": {
+    "@yourcode/protocol": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "33.4.11",
+    "electron-builder": "^25.1.8",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}

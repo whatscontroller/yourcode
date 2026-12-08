@@ -1,0 +1,53 @@
+appId: dev.yourcode.desktop
+productName: YourCode
+copyright: Copyright © 2025 YourCode contributors
+
+directories:
+  output: release/${os}
+  buildResources: build
+
+# The Vite bundle already contains all runtime code; skip npm's production
+# install step (which would prune the hoisted workspace devDependencies).
+npmRebuild: false
+
+files:
+  - package.json
+  - dist/**/*
+  - dist-electron/**/*
+
+extraResources:
+  - from: resources/server
+    to: server
+    filter:
+      - "**/*"
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  category: public.app-category.developer-tools
+  hardenedRuntime: false
+  gatekeeperAssess: false
+
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+  artifactName: "${productName}-Setup-${version}-${arch}.${ext}"
+
+linux:
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+  category: Development
+  artifactName: "${productName}-${version}-${arch}.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+publish: null

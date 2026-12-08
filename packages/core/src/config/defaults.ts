@@ -1,0 +1,131 @@
+import type { AppConfig, AgentConfig, PermissionConfig } from "@yourcode/protocol";
+
+export const DEFAULT_AGENTS: Record<string, AgentConfig> = {
+  build: {
+    name: "build",
+    description: "Full development agent. Reads, writes and runs code.",
+    mode: "primary",
+    maxSteps: 40,
+  },
+  plan: {
+    name: "plan",
+    description: "Read-only architect. Analyses the codebase and writes plans, never edits files.",
+    mode: "primary",
+    tools: {
+      read: true,
+      grep: true,
+      glob: true,
+      ls: true,
+      webfetch: true,
+      todo: true,
+      task: true,
+      bash: true,
+      edit: false,
+      write: false,
+      patch: false,
+      computer: false,
+    },
+    permission: {
+      default: "ask",
+      rules: [
+        { permission: "bash", pattern: "git status*", action: "allow" },
+        { permission: "bash", pattern: "git diff*", action: "allow" },
+        { permission: "bash", pattern: "git log*", action: "allow" },
+        { permission: "bash", pattern: "ls*", action: "allow" },
+        { permission: "bash", pattern: "cat*", action: "allow" },
+        { permission: "bash", pattern: "rg*", action: "allow" },
+        { permission: "edit", pattern: "*", action: "deny" },
+        { permission: "write", pattern: "*", action: "deny" },
+        { permission: "patch", pattern: "*", action: "deny" },
+      ],
+    },
+    maxSteps: 24,
+  },
+  review: {
+    name: "review",
+    description: "Code reviewer. Finds bugs, risks and missing tests without changing files.",
+    mode: "primary",
+    tools: { edit: false, write: false, patch: false, computer: false },
+    permission: { default: "ask" },
+    maxSteps: 24,
+  },
+  general: {
+    name: "general",
+    description: "General-purpose subagent for multi-step research and edits.",
+    mode: "subagent",
+    maxSteps: 30,
+  },
+  explore: {
+    name: "explore",
+    description: "Fast read-only search agent. Returns file paths and line references.",
+    mode: "subagent",
+    tools: { edit: false, write: false, patch: false, bash: false, computer: false },
+    maxSteps: 16,
+  },
+};
+
+export const DEFAULT_PERMISSIONS: PermissionConfig = {
+  default: "ask",
+  rules: [
+    { permission: "read", pattern: "*", action: "allow" },
+    { permission: "grep", pattern: "*", action: "allow" },
+    { permission: "glob", pattern: "*", action: "allow" },
+    { permission: "ls", pattern: "*", action: "allow" },
+    { permission: "todo", pattern: "*", action: "allow" },
+    { permission: "webfetch", pattern: "*", action: "ask" },
+    { permission: "websearch", pattern: "*", action: "allow" },
+    { permission: "memory", pattern: "search*", action: "allow" },
+    { permission: "memory", pattern: "list*", action: "allow" },
+    { permission: "memory", pattern: "add*", action: "ask" },
+    { permission: "memory", pattern: "remove*", action: "ask" },
+    { permission: "edit", pattern: "*", action: "allow" },
+    { permission: "write", pattern: "*", action: "allow" },
+    { permission: "patch", pattern: "*", action: "allow" },
+    { permission: "bash", pattern: "git status*", action: "allow" },
+    { permission: "bash", pattern: "git diff*", action: "allow" },
+    { permission: "bash", pattern: "git log*", action: "allow" },
+    { permission: "bash", pattern: "ls*", action: "allow" },
+    { permission: "bash", pattern: "pwd", action: "allow" },
+    { permission: "bash", pattern: "node --version", action: "allow" },
+    { permission: "bash", pattern: "npm --version", action: "allow" },
+    { permission: "bash", pattern: "rm -rf /*", action: "deny" },
+    { permission: "bash", pattern: "sudo *", action: "deny" },
+  ],
+  protectedPaths: [".git/", ".env", ".env.*", "**/*.pem", "**/id_rsa", "**/.ssh/**"],
+  deniedCommands: ["rm -rf /", "mkfs", ":(){ :|:& };:", "shutdown", "reboot"],
+};
+
+export const DEFAULT_CONFIG: AppConfig = {
+  model: "anthropic/claude-sonnet-4-5",
+  smallModel: "anthropic/claude-haiku-4-5",
+  theme: "midnight",
+  agent: "build",
+  autoupdate: true,
+  providers: {
+    anthropic: { enabled: true },
+    openai: { enabled: true },
+    google: { enabled: true },
+    ollama: { enabled: true, baseURL: "http://127.0.0.1:11434" },
+    "openai-compatible": { enabled: true },
+  },
+  agents: DEFAULT_AGENTS,
+  permissions: DEFAULT_PERMISSIONS,
+  mcp: {},
+  server: { port: 4096, hostname: "127.0.0.1" },
+  desktop: { theme: "system", reduceMotion: false, fontSize: 15 },
+  connectors: {},
+  experimental: {},
+};
+
+export const CONFIG_SCHEMA_URL = "https://yourcode.dev/schema/config.json";
+
+export const BUILTIN_PROVIDERS = [
+  "anthropic",
+  "openai",
+  "google",
+  "ollama",
+  "openai-compatible",
+  "claude-cli",
+  "codex-cli",
+  "mock",
+] as const;
