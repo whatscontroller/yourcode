@@ -27,6 +27,9 @@ export {
   csvTool,
   regexTool,
   parseCsv,
+  codeTool,
+  findDefinitions,
+  diagnose,
 } from "./tools/index.ts";
 export { browserNavigate, browserEvaluate } from "./tools/browser.ts";
 export { htmlToText } from "./tools/web.ts";

@@ -11,6 +11,7 @@ import { taskTool } from "./task.ts";
 import { computerTool, connectorTool, type ToolRuntime } from "./integrations.ts";
 import { analyzeTools } from "./analyze.ts";
 import { dataTools } from "./data.ts";
+import { codeTool } from "./codeintel.ts";
 
 export class ToolRegistry {
   private tools = new Map<string, ToolDefinition>();
@@ -33,6 +34,7 @@ export class ToolRegistry {
       taskTool,
       ...analyzeTools,
       ...dataTools,
+      codeTool,
     ];
     if (runtime.connectors) base.push(connectorTool(runtime.connectors));
     if (runtime.computer) base.push(computerTool(runtime.computer));
@@ -93,5 +95,6 @@ export {
 };
 export { gitTool, calcTool, jsonTool, datetimeTool, hashTool, envTool, calculate, maskEnvValue } from "./analyze.ts";
 export { diffTool, csvTool, regexTool, parseCsv } from "./data.ts";
+export { codeTool, findDefinitions, diagnose, type SymbolHit, type Diagnostic } from "./codeintel.ts";
 export { readTodos, type Todo } from "./todo.ts";
 export type { ToolRuntime, ConnectorRuntime, ComputerRuntime } from "./integrations.ts";

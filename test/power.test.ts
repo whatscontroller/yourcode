@@ -299,3 +299,33 @@ test("regex tool reports matches, groups and named captures", async () => {
   assert.equal(none.metadata?.count, 0);
   await assert.rejects(() => regexTool.execute({ pattern: "[", text: "x" }, ctx), /invalid regular expression/i);
 });
+
+test("code intelligence finds definitions across languages", async () => {
+  const { findDefinitions } = await import("@yourcode/core");
+  const ts = "export function greet(name: string) {\n  return name;\n}\nconst other = 1;";
+  const defs = findDefinitions(ts, "greet");
+  assert.equal(defs.length, 1);
+  assert.equal(defs[0]!.line, 1);
+  assert.match(defs[0]!.text, /function greet/);
+  assert.equal(findDefinitions(ts, "greetX").length, 0);
+
+  const py = "def compute(x):\n    return x + 1\n";
+  assert.equal(findDefinitions(py, "compute")[0]!.line, 1);
+});
+
+test("code diagnostics catch unbalanced delimiters and markers", async () => {
+  const { diagnose } = await import("@yourcode/core");
+  const problems = diagnose("function f() {\n  // TODO: fix\n  const s = ');';\n", "a.ts");
+  assert.ok(problems.some((p) => p.severity === "warn" && /Unclosed/.test(p.message)));
+  assert.ok(problems.some((p) => /Marker comment/.test(p.message)));
+  const clean = diagnose("const x = 1;\n", "b.ts");
+  assert.equal(clean.length, 0);
+});
+
+test("code tool is registered as read-only and plan-safe", () => {
+  const registry = new ToolRegistry();
+  const tool = registry.get("code");
+  assert.ok(tool);
+  assert.equal(tool!.readOnly, true);
+  assert.equal(tool!.planSafe, true);
+});

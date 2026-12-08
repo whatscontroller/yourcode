@@ -159,6 +159,8 @@ function permissionPatterns(tool: string, input: Record<string, unknown>): strin
       return [asString(input.path) ?? asString(input.action) ?? ""];
     case "regex":
       return [asString(input.pattern) ?? ""];
+    case "code":
+      return [asString(input.action) ?? "", asString(input.symbol) ?? ""];
     default:
       return [];
   }

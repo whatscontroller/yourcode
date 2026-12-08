@@ -115,7 +115,7 @@ Credentials are stored in `~/.yourcode/auth.json` with `0600` permissions, or re
 
 ## Tools
 
-YourCode exposes **25 built-in tools** to agents (`yourcode tools` lists them). Alongside file editing, search, shell, web and browser tools, there is a suite of fast, read-only analysis tools:
+YourCode exposes **26 built-in tools** to agents (`yourcode tools` lists them). Alongside file editing, search, shell, web and browser tools, there is a suite of fast, read-only analysis tools:
 
 | Tool | Purpose |
 | --- | --- |
@@ -128,6 +128,7 @@ YourCode exposes **25 built-in tools** to agents (`yourcode tools` lists them). 
 | `diff` | Unified diff of two texts or files, with added/removed line counts. |
 | `csv` | Parse CSV from text or files; count rows, select columns and filter. |
 | `regex` | Test a regex with global matching, capture groups and named captures. |
+| `code` | LSP-style code intelligence: go-to-definition, references and static diagnostics — no LSP server needed. |
 
 All six are plan-safe, so they work in `plan` mode and for read-only subagents.
 
