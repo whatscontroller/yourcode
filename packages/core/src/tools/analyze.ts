@@ -163,9 +163,14 @@ export function calculate(expr: string): number {
     }
     if (tok.kind === "id") {
       eat();
-      if (CONSTANTS[tok.value] !== undefined) return CONSTANTS[tok.value]!;
+      if (Object.prototype.hasOwnProperty.call(CONSTANTS, tok.value)) return CONSTANTS[tok.value]!;
+      // hasOwnProperty, not a plain lookup: a plain lookup would resolve
+      // inherited members such as "constructor" and "__proto__" and let
+      // them past the allowlist.
+      if (!Object.prototype.hasOwnProperty.call(FUNCTIONS, tok.value)) {
+        throw new Error(`Unknown identifier "${tok.value}"`);
+      }
       const fn = FUNCTIONS[tok.value];
-      if (!fn) throw new Error(`Unknown identifier "${tok.value}"`);
       if (peek()?.kind !== "(") throw new Error(`Expected "(" after ${tok.value}`);
       eat();
       const args: number[] = [];

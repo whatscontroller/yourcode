@@ -329,3 +329,12 @@ test("code tool is registered as read-only and plan-safe", () => {
   assert.equal(tool!.readOnly, true);
   assert.equal(tool!.planSafe, true);
 });
+
+test("calc rejects prototype members that are not on the allowlist", () => {
+  // A plain lookup on the function table would resolve inherited members
+  // such as "constructor" and "__proto__" and let them past the allowlist.
+  for (const hostile of ["constructor", "__proto__", "toString", "valueOf"]) {
+    assert.throws(() => calculate(hostile), /unknown identifier/i, hostile);
+  }
+  assert.throws(() => calculate("1 / 0"), /division by zero|not a finite/i);
+});
