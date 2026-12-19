@@ -147,7 +147,8 @@ export class ProviderRegistry {
     const needsKey = provider.info.kind === "cloud" && !provider.info.keyless;
     if (needsKey && !env.apiKey) {
       throw new Error(
-        `No API key for ${provider.info.name}. Run \`yourcode auth login ${providerID}\` or set ${provider.info.env[0]}.`,
+        `No API key for ${provider.info.name}. Run \`yourcode auth login ${providerID}\` or set ${provider.info.env[0]}. ` +
+          `No key yet? \`yourcode --print --mock "hello"\` runs offline, and \`yourcode doctor\` lists what else is missing.`,
       );
     }
     return { model, env, provider };
