@@ -29,7 +29,7 @@
     "pretest": "npm run build",
     "test": "node --experimental-transform-types --test test/*.test.ts",
     "test:e2e": "node --experimental-transform-types test/e2e.ts",
-    "verify": "npm run typecheck && npm test && npm run test:e2e",
+    "verify": "npm run build:desktop && npm run typecheck && npm test && npm run test:e2e",
     "dev": "node --experimental-transform-types packages/cli/src/index.ts",
     "dev:server": "node --experimental-transform-types packages/server/src/bin.ts",
     "dev:desktop": "npm --workspace @yourcode/desktop run dev",

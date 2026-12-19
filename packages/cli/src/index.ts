@@ -10,6 +10,7 @@ import { dim, paint, rule, wordmark, mark } from "./render.ts";
 import { Tui } from "./tui.ts";
 import { printPrompt, printSummary } from "./print.ts";
 import { initProject } from "./init.ts";
+import { runDoctor } from "./doctor.ts";
 
 interface Flags {
   directory: string;
@@ -39,7 +40,7 @@ function parse(argv: string[]): Flags {
     command: "",
     positionals: [],
   };
-  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "plugins", "skills", "stats", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config"]);
+  const commands = new Set(["run", "serve", "models", "providers", "agents", "sessions", "bots", "mcp", "plugins", "skills", "stats", "auth", "init", "desktop", "help", "session", "version", "tools", "themes", "config", "doctor"]);
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === "-d" || arg === "--directory" || arg === "--cwd") flags.directory = path.resolve(argv[++index] ?? ".");
@@ -94,6 +95,7 @@ function help(): void {
     ["yourcode agents", "list agents and modes"],
     ["yourcode tools", "list agent tools"],
     ["yourcode themes", "list CLI color themes"],
+    ["yourcode doctor", "check the install and print what is missing"],
   ]);
   section("account", [
     ["yourcode auth login [provider]", "store an API key in ~/.yourcode/auth.json"],
@@ -174,6 +176,8 @@ async function main(): Promise<void> {
         return await listPlugins(app);
       case "skills":
         return await listSkills(app, flags);
+      case "doctor":
+        return await runDoctor(app, flags);
       case "stats":
         return await showStats(app, flags);
       case "auth":
@@ -534,7 +538,8 @@ async function listSkills(app: App, flags: Flags): Promise<void> {
   process.stdout.write("\n");
 }
 
-async function showStats(app: App, flags: Flags): Promise<void> {  const stats = await app.stats();
+async function showStats(app: App, flags: Flags): Promise<void> {
+  const stats = await app.stats();
   if (flags.json) {
     process.stdout.write(`${JSON.stringify(stats, null, 2)}\n`);
     return;

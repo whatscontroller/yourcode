@@ -105,6 +105,17 @@ async function main(): Promise<void> {
     assert.match(skills.stdout, /analysis-toolkit/);
     ok("CLI lists available skills");
 
+    const doctor = await cli(["doctor"], env, project);
+    assert.equal(doctor.code, 0);
+    assert.match(doctor.stdout, /node/);
+    assert.match(doctor.stdout, /build/);
+    assert.match(doctor.stdout, /skills/);
+    const doctorJson = await cli(["doctor", "--json"], env, project);
+    assert.equal(doctorJson.code, 0);
+    const doctorChecks = JSON.parse(doctorJson.stdout) as { label: string; status: string }[];
+    assert.ok(doctorChecks.every((check) => ["ok", "warn", "fail"].includes(check.status)));
+    ok("doctor reports preflight checks as JSON");
+
     const init = await cli(["init"], env, project);
     assert.equal(init.code, 0);
     assert.match(await fs.readFile(path.join(project, "AGENTS.md"), "utf8"), /Project notes/);

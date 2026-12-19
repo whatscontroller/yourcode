@@ -20,15 +20,21 @@ YourCode reads your repository, writes code, runs commands, and asks before it d
 ```bash
 git clone https://github.com/yourcode-dev/yourcode.git
 cd yourcode
-npm install
-npm run build
+npm install          # also builds — the root prepare script runs the build
 
 # try it with the offline mock model — no API key needed
-npm run dev -- --mock
+node packages/cli/bin/yourcode.js --print --mock "hello"
 
 # or point it at a real provider
 node packages/cli/bin/yourcode.js auth login anthropic
 node packages/cli/bin/yourcode.js
+```
+
+If something looks off, `yourcode doctor` checks the things that actually break an install — Node version, the build output, whether any provider can answer, git, the state directory and skills — and prints the command that fixes each one:
+
+```
+yourcode doctor            # ✓/!/✗ per check, with a fix line
+yourcode doctor --json     # same checks, machine readable
 ```
 
 Requirements: Node.js 20.11+ (22 recommended, the test suite uses the native TypeScript transform).
@@ -63,6 +69,7 @@ yourcode providers     # which providers have credentials
 yourcode agents        # agents, modes and per-agent tool switches
 yourcode tools         # tool catalogue with JSON Schema
 yourcode skills        # available skills and where their SKILL.md lives
+yourcode doctor        # preflight checks with the fix for each problem
 yourcode sessions      # recent sessions for this project
 yourcode bots          # the bot roster
 yourcode mcp           # MCP server status

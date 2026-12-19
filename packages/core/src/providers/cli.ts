@@ -39,6 +39,22 @@ async function* linesOf(child: ChildProcess, signal?: AbortSignal): AsyncGenerat
   }
 }
 
+/**
+ * On Windows, npm installs a CLI as a `.cmd` shim, which CreateProcess cannot
+ * launch directly — and even through cmd.exe, a multi-line prompt does not
+ * survive as an argument. Say that plainly instead of surfacing ENOENT.
+ */
+function windowsShimNotice(bin: string, envVar: string): string | undefined {
+  if (process.platform !== "win32") return undefined;
+  const resolved = which(bin);
+  if (!resolved || !/\.(cmd|bat)$/i.test(resolved)) return undefined;
+  return (
+    `${bin} on this machine is a Windows shell shim (${resolved}), and this provider passes the prompt as a ` +
+    `command-line argument, which cmd.exe cannot carry across multiple lines. Install the native binary and ` +
+    `set ${envVar} to it, or use an API key provider instead.`
+  );
+}
+
 const CLAUDE_INFO: ProviderInfo = {
   id: "claude-cli",
   name: "Claude Code CLI",
@@ -57,6 +73,12 @@ export const claudeCliProvider: Provider = {
     const bin = process.env.YOURCODE_CLAUDE_BIN || "claude";
     if (!which(bin)) {
       yield { type: "error", message: `Claude Code CLI not found (${bin}). Install it with: npm i -g @anthropic-ai/claude-code` };
+      yield { type: "finish", reason: "error" };
+      return;
+    }
+    const claudeShim = windowsShimNotice(bin, "YOURCODE_CLAUDE_BIN");
+    if (claudeShim) {
+      yield { type: "error", message: claudeShim };
       yield { type: "finish", reason: "error" };
       return;
     }
@@ -170,6 +192,12 @@ export const codexCliProvider: Provider = {
     const bin = process.env.YOURCODE_CODEX_BIN || "codex";
     if (!which(bin)) {
       yield { type: "error", message: `Codex CLI not found (${bin}). Install it with: npm i -g @openai/codex` };
+      yield { type: "finish", reason: "error" };
+      return;
+    }
+    const codexShim = windowsShimNotice(bin, "YOURCODE_CODEX_BIN");
+    if (codexShim) {
+      yield { type: "error", message: codexShim };
       yield { type: "finish", reason: "error" };
       return;
     }
